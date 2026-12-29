@@ -1,0 +1,14 @@
+{
+	"effect": "CircleUI",
+	"title": "Circle UI (OpenGrip)",
+	"params": {"radiusX": {"id": 1}, "radiusY": {"id": 2}, "center": {"id": 3, "type": "point"}},
+	"original": {"library": "AEGrip", "bundle": "AdobeCircleUI"},
+	"cases": [
+		{"name": "middle", "set": {"radiusX": 20, "radiusY": 10}},
+		{"name": "corner", "set": {"radiusX": 20, "radiusY": 10, "center": [16, 12]}},
+		{"name": "half", "set": {"radiusX": 20, "radiusY": 10, "center": [16, 12]}, "scale": 0.5},
+		{"name": "tile", "set": {"radiusX": 20, "radiusY": 10, "center": [16, 12]}, "tile": [8, 4, 40, 30]},
+		{"name": "dragRight", "set": {"radiusX": 20, "radiusY": 10, "center": [24, 20]}, "drag": [[44, 20], [38, 22]]},
+		{"name": "dragTop", "set": {"radiusX": 20, "radiusY": 10, "center": [24, 20]}, "drag": [[24, 30], [25, 38]]}
+	]
+}

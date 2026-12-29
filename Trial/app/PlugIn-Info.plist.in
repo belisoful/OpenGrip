@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key><string>OpenGripTrial</string>
+	<key>CFBundleIdentifier</key><string>org.belisoful.opengrip.trial.app.plugin</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>OpenGripTrial</string>
+	<key>CFBundlePackageType</key><string>XPC!</string>
+	<key>CFBundleShortVersionString</key><string>0.0.1</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSMinimumSystemVersion</key><string>${CMAKE_OSX_DEPLOYMENT_TARGET}</string>
+	<key>PlugInKit</key>
+	<dict>
+		<key>Attributes</key>
+		<dict>
+			<key>com.apple.protocol</key><string>FxPlug</string>
+			<key>com.apple.version</key><string>1.1</string>
+		</dict>
+		<key>PrincipalClass</key><string>FxPrincipal</string>
+		<key>Protocol</key><string>PROXPCProtocol</string>
+		<key>Subsystems</key>
+		<array><string>NSViewService_PKSubsystem</string></array>
+	</dict>
+	<key>ProPlugDictionaryVersion</key><string>1.0</string>
+	<key>ProPlugDynamicRegistration</key><true/>
+	<key>ProPlugDynamicRegistrationPrincipalClass</key><string>FxGripDynamicRegistrar</string>
+	<key>XPCService</key>
+	<dict>
+		<key>JoinExistingSession</key><true/>
+		<key>RunLoopType</key><string>_NSApplicationMain</string>
+		<key>ServiceType</key><string>Application</string>
+		<key>_AdditionalSubServices</key>
+		<dict><key>viewbridge</key><true/></dict>
+	</dict>
+</dict>
+</plist>

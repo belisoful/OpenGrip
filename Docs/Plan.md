@@ -1,6 +1,6 @@
 # OpenGrip Plan
 
-Date: 2026-12-29. Status: the developer accepted section 10 on 2026-12-29. The trial of section 11 comes first.
+Date: 2026-12-29. Status: the developer accepted section 10 on 2026-12-29. The trial of section 11 is done, and [Trial.md](Trial.md) has its results. Step 3 waits for OfxGrip's settled API.
 
 OpenGrip is the common plug-in API of the Grip family. An author writes one effect, and it runs in Final
 Cut Pro and Motion (through FxGrip), in Resolve, Nuke, Natron, and other OpenFX hosts (through OfxGrip),
@@ -178,7 +178,8 @@ exception across the boundary. Two points change:
 
 **Writes.** A hook that may write gets an object with the setters. No other code can write. FxPlug and OpenFX would
 allow more, and Adobe does not. For a write from a window or a companion application, `postChange` runs the author's
-function at once where the host allows it, and at the user's next change elsewhere.
+function at once where the host allows it, and at the user's next change elsewhere. A waiting change is in memory only, and
+it is lost when the project closes first.
 
 ### 4.4 State
 
@@ -587,9 +588,9 @@ answers to decisions 1 to 3.
 
 | Part | What settles it |
 | --- | --- |
-| The names and the exact form of the C++ API | The spike |
-| `postChange`, an analysis that ends later, and where a control goes | The spike. No library has them in this form |
-| An FxPlug app built by CMake | A trial. FxGrip builds in Xcode today. The fallback is a generated Xcode project, as `FxGrip-Examples/Ports` has |
+| The final names of the C++ API | The API document of step 3. The trial showed that the form works |
+| `postChange`, an analysis that ends later, and where a control goes, in a real host | Steps 3 to 5. The trial showed them in the mini hosts |
+| Whether Final Cut Pro and Motion load an app that CMake built | Step 4. The trial built and signed one, and did not register it |
 | Anything in Premiere beyond software rendering | AEGrip's live phase from 2026-12-30: questions L-06, L-07, L-19, L-20 |
 | Straight color, row order, and rounding on Adobe | L-08, L-13, L-17 |
 | The final types in the API | OpenGrip's own few types first, then GripTruck's after the comparison of the libraries |
@@ -601,8 +602,8 @@ answers to decisions 1 to 3.
 | Step | Work | Waits for | Done when |
 | --- | --- | --- | --- |
 | 0 | This plan | — | The developer has answered section 10 |
-| 1 | The comparison tool, the case format, and cases for five examples | Decision 4, or a yes to this step alone | The five originals give stored frames in their own mini hosts |
-| 2 | The spike: a small OpenGrip header over the AEGrip-shaped API, which all three libraries already offer (AEGrip itself, OfxGrip's adapter, FxGrip's adapter). Examples: Vignette, Wipe, CircleUI, FxBrightnessAnalysis, Title | Decisions 1, 2, 4 | One source of each runs in all three mini hosts, and the plan's open points have answers |
+| 1 (done) | The comparison tool, the case format, and cases for five examples | Decision 4, or a yes to this step alone | The five originals give stored frames in their own mini hosts |
+| 2 (done) | The spike: a small OpenGrip header over the AEGrip-shaped API, which all three libraries already offer (AEGrip itself, OfxGrip's adapter, FxGrip's adapter). Examples: Vignette, Wipe, CircleUI, FxBrightnessAnalysis, Title | Decisions 1, 2, 4 | One source of each runs in all three mini hosts, and the plan's open points have answers |
 | 3 | The API document and the native OpenFX adapter | Step 2, and OfxGrip's settled API | The five examples pass in OfxGrip's mini host and in Resolve |
 | 4 | The FxPlug adapter | Step 3, and FxGrip's settled API | They pass in the test host, Motion, and Final Cut Pro |
 | 5 | The Adobe adapter | Step 3, and AEGrip's settled API after its live phase | They pass in the mini host, and live while the subscription lasts |

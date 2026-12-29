@@ -1,0 +1,16 @@
+{
+	"effect": "Wipe",
+	"title": "Wipe (OpenGrip)",
+	"params": {"progress": {"id": 4998, "type": "percent", "original": "Transition"}, "angle": {"id": 1, "type": "angle"}, "softness": {"id": 2}},
+	"next": 4999,
+	"original": {"library": "OfxGrip", "bundle": "Wipe", "context": "transition"},
+	"cases": [
+		{"name": "start", "set": {"progress": 0}},
+		{"name": "middle", "set": {"progress": 0.5}},
+		{"name": "turned", "set": {"progress": 0.4, "angle": 30, "softness": 0.3}},
+		{"name": "back", "set": {"progress": 0.7, "angle": -120, "softness": 0.05}},
+		{"name": "half", "set": {"progress": 0.4, "angle": 30, "softness": 0.3}, "scale": 0.5},
+		{"name": "tile", "set": {"progress": 0.4, "angle": 30, "softness": 0.3}, "tile": [16, 8, 48, 40]},
+		{"name": "8bit", "set": {"progress": 0.4, "angle": 30, "softness": 0.3}, "bits": 8}
+	]
+}

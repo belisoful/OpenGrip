@@ -1,0 +1,9 @@
+{
+	"effect": "Later",
+	"title": "Later (OpenGrip)",
+	"params": {"level": {"id": 1}, "start": {"id": 2, "type": "button"}, "other": {"id": 3}},
+	"cases": [
+		{"name": "waited", "click": ["start"], "wait": 0.3, "expect": {"ofx": {"level": 0}, "ae": {"level": 0}, "fxplug": {"level": 0.75}}},
+		{"name": "nextChange", "click": ["start"], "wait": 0.3, "then": {"other": 1}, "expect": {"ofx": {"level": 0.75}, "ae": {"level": 0.75}, "fxplug": {"level": 0.75}}}
+	]
+}

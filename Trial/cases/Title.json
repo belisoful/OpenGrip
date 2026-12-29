@@ -1,0 +1,20 @@
+{
+	"effect": "Title",
+	"title": "Title (OpenGrip)",
+	"params": {"center": {"id": 2, "type": "point"}, "size": {"id": 3}, "color": {"id": 4, "type": "color"}, "opacity": {"id": 5, "type": "percent"}, "fade": {"id": 6, "type": "button"}, "noFade": {"id": 7, "type": "button"}},
+	"original": {"library": "OfxGrip", "bundle": "Title", "context": "filter"},
+	"allowed": 0.001,
+	"control": 1,
+	"place": {"ofx": "the host's own field", "ae": "a row that draws", "fxplug": "a view in the inspector"},
+	"cases": [
+		{"name": "middle", "set": {"size": 20}},
+		{"name": "colored", "set": {"size": 20, "center": [20, 15], "color": [1, 0.5, 0.25], "opacity": 0.6}},
+		{"name": "half", "set": {"size": 20, "center": [20, 16]}, "scale": 0.5},
+		{"name": "tile", "set": {"size": 20}, "tile": [16, 8, 48, 40]},
+		{"name": "fadeStart", "set": {"size": 20}, "click": ["fade"], "time": 0},
+		{"name": "fadeRises", "set": {"size": 20}, "click": ["fade"], "time": 10},
+		{"name": "fadeMiddle", "set": {"size": 20}, "click": ["fade"], "time": 120},
+		{"name": "fadeEnd", "set": {"size": 20}, "click": ["fade"], "time": 239},
+		{"name": "fadeRemoved", "set": {"size": 20}, "click": ["fade", "noFade"], "time": 0}
+	]
+}

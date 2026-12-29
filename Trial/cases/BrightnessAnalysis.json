@@ -1,0 +1,15 @@
+{
+	"effect": "BrightnessAnalysis",
+	"title": "Brightness (OpenGrip)",
+	"params": {"brightness": {"id": 1}, "start": {"id": 2, "type": "button", "original": "Start_Analysis"}, "backward": {"id": 3, "type": "toggle", "original": "Backwards_Analysis"}},
+	"picture": "fading",
+	"original": {"library": "OfxGrip", "bundle": "FxBrightnessAnalysis", "context": "filter"},
+	"cases": [
+		{"name": "before", "time": 3},
+		{"name": "first", "click": ["start"], "time": 0},
+		{"name": "middle", "click": ["start"], "time": 70},
+		{"name": "last", "click": ["start"], "time": 239},
+		{"name": "backward", "set": {"backward": 1, "brightness": 0.25}, "click": ["start"], "time": 70},
+		{"name": "gpu", "set": {"brightness": 0.25}, "click": ["start"], "time": 70, "gpu": true}
+	]
+}

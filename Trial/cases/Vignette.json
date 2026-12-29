@@ -1,0 +1,14 @@
+{
+	"effect": "Vignette",
+	"title": "Vignette (OpenGrip)",
+	"params": {"amount": {"id": 1}, "radius": {"id": 3}, "softness": {"id": 4}},
+	"original": {"library": "OfxGrip", "bundle": "Vignette", "context": "filter"},
+	"cases": [
+		{"name": "default"},
+		{"name": "strong", "set": {"amount": 0.9, "radius": 0.3, "softness": 0.4}},
+		{"name": "half", "set": {"amount": 0.9, "radius": 0.3, "softness": 0.4}, "scale": 0.5},
+		{"name": "tile", "set": {"amount": 0.9, "radius": 0.3, "softness": 0.4}, "tile": [16, 8, 48, 40]},
+		{"name": "gpu", "set": {"amount": 0.9, "radius": 0.3, "softness": 0.4}, "gpu": true},
+		{"name": "8bit", "set": {"amount": 0.9, "radius": 0.3, "softness": 0.4}, "bits": 8}
+	]
+}
