@@ -13,7 +13,7 @@ These choices are hard to change once an effect has shipped, or they differ from
 
 | # | Choice | Why | Section |
 | --- | --- | --- | --- |
-| 1 | Author numbers run from 1 to **4980**, not 4999. The extra number that Adobe needs for a group, an alpha, or a depth is always the parameter's number plus 5000 | The author states one number everywhere, and saved Adobe projects stay valid by a fixed rule | 5 |
+| 1 | Author numbers run from 1 to **4900**, not 4999. The extra number that Adobe needs for a group, an alpha, or a depth is always the parameter's number plus 5000 | The author states one number everywhere, and saved Adobe projects stay valid by a fixed rule | 5 |
 | 2 | A menu is saved **by position on every host**, OpenFX included. Entries are only appended | One rule for all hosts. Resolve reports that it has no menu that saves a key | 5 |
 | 3 | The hooks `created`, `restored`, and `ended` of the plan are **left out** | Adobe cannot write a parameter in them. The examples use them only to attach click actions, models, and editors, which have other places here. `PerEffect` covers objects that live with an applied effect | 4, 9 |
 | 4 | Types of the common tools (curves, paths, overlay parts, text) are **the host library's own** until GripTruck has them | The plan forbids a second copy of the tools and also a host library's header in the SDK. Both cannot hold today. One header, `opengrip/tools.hpp`, is the exception | 12 |
@@ -318,17 +318,19 @@ A parameter has a number, a key, and a name: `params.number(2, "softness", "Soft
 
 | | Saved by | Rule |
 | --- | --- | --- |
-| Number | FxPlug, Adobe | 1 to 4980. It never changes |
+| Number | FxPlug, Adobe | 1 to 4900. It never changes |
 | Key | OpenFX, presets, cases | Letters, digits, and `_`, and not a name OpenFX reserves. It never changes |
 | Name | Nobody | Free. Over 31 bytes it needs `shortName` |
 
 | Numbers | Use |
 | --- | --- |
-| 1 to 4980 | The author's |
-| 4981 to 5000 | OpenGrip's own: the progress of a transition is 4981, and its second image is 4982 |
-| 5001 to 9980 | The parameter's number plus 5000: the end of a group, the alpha of a color, the depth of a 3D point |
-| 9981 to 9989 | Kept free |
-| 9990 to 9999 | The host libraries' |
+| 1 to 4900 | The author's |
+| 4901 to 5000 | OpenGrip's own: the progress of a transition is 4901, and its second image is 4902. A parameter here never needs an extra number |
+| 5001 to 9900 | The parameter's number plus 5000: the end of a group, the alpha of a color, the depth of a 3D point |
+| 9901 to 9999 | The host libraries' |
+
+The libraries use the last range from 9980 today: FxGrip's licensing starts there and reaches 9992, and all three have fixed
+numbers from 9990 or 9991 on. The space from 9901 lets a library move or add some.
 
 A product that moves from another library can have saved other numbers. That case needs numbers stated by hand, and it is
 left for later (section 18).
@@ -424,6 +426,9 @@ public:
 - Text, font, path, curves, gradient, and levels bring their control. The adapter picks its place.
 - A menu's rows are saved by position, so a release only appends entries. An entry that is no longer offered stays in the
   list.
+- A project from a newer release can hold a position past the last entry. Every read then gives the key of the default entry,
+  in every hook and on every host, and the log says so once. The read writes nothing. The saved position stays until the user
+  chooses an entry or a hook calls `set`, so the newer release finds it again. The menu itself can show an empty row.
 
 ### Saved types
 
@@ -1022,7 +1027,7 @@ The API was compared with the calls and hooks that the 54 examples use in their 
 
 The declarations and the examples of this document compile. So do six sketches that cover the most demanding effects: Follow,
 HistoGrid, Supervisor with the saved data of PathMaster and the upgrade of Product, Title, Grade with the parameter types of
-Paramarama, and Remote. Both ran through the compiler against the tool headers of OfxGrip `e73894a` and AEGrip `fdc90a5`.
+Paramarama, and Remote. Both ran through the compiler against the tool headers of OfxGrip `e73894a` and AEGrip `0ad30d1`.
 This shows that the names and types fit together. It does not show a picture.
 
 | Part | Examples that need it beyond parameters and pixels |
@@ -1093,11 +1098,12 @@ follow this document once it is accepted.
 | Whether Resolve asks `prepare` often enough that `keepLater` is not enough, and a cache is needed | Resolve in step 3 |
 | Whether a change after the click works in FxPlug hosts as in the mini host | Final Cut Pro and Motion in step 4 |
 | Overlays and views in Premiere Pro | AEGrip's live phase |
+| Whether a host keeps a menu's position past the last entry when it saves the project. Final Cut Pro keeps it over a restart (Q-FCP-017) | Resolve in step 3, Motion in step 4, AEGrip's live phase |
 | Adobe's straight color, row order, and rounding | AEGrip's live phase |
 
 **Left out for now:**
 
-- Numbers above 4980 and extra numbers stated by hand, for a product that moves from FxGrip or AEGrip. Its effects can stay on
+- Numbers above 4900 and extra numbers stated by hand, for a product that moves from FxGrip or AEGrip. Its effects can stay on
   their library until then.
 - Hooks for an effect that is applied or removed. `Part` can offer them to a feature without a change of `Effect`.
 - The positions of other clips with the same effect, which FxSimpleColorCorrector reads in After Effects. It is a host
