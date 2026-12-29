@@ -19,17 +19,13 @@ namespace {
 /*! The values that the parts read and write. It follows the time and the place of each event. */
 class Session final : public grip::OverlayParameters {
 public:
-	Session(AppliedEffect& effect, grip::OverlayParameters& host) : effect_(effect), host_(host), access_(effect, effect.host().time().currentTime()), context_(access_.context()), values_(context_, access_) {}
+	Session(AppliedEffect& effect, grip::OverlayParameters& host) : effect_(effect), host_(host), control_(effect) {}
 
-	ControlValues& values() { return values_; }
-	const Stage& stage() const { return access_.stage(); }
-	void moveTo(double hostTime)
-	{
-		access_.moveTo(hostTime);
-		context_.moment = access_.context().moment;
-	}
+	ControlValues& values() { return control_.values(); }
+	const Stage& stage() const { return control_.access().stage(); }
+	void moveTo(double hostTime) { control_.moveTo(hostTime); }
 	/*! Closes the undo step of a write outside a drag. The host's overlay holds one step for a whole drag. */
-	void endEvent() { access_.endEdit(); }
+	void endEvent() { control_.endEvent(); }
 
 	bool getPoint(grip::ParameterId id, grip::Time time, grip::Point2D& out) override
 	{
@@ -81,19 +77,17 @@ private:
 	Stored read(ParameterId id, double hostTime) const
 	{
 		const ParamSpec* spec = effect_.model().params().find(id);
-		return spec != nullptr ? access_.read(*spec, stage().timeOf(hostTime)) : Stored();
+		return spec != nullptr ? control_.access().read(*spec, stage().timeOf(hostTime)) : Stored();
 	}
 	bool write(ParameterId id, const Stored& value)
 	{
 		const ParamSpec* spec = effect_.model().params().find(id);
-		return spec != nullptr && access_.write(*spec, value).ok();
+		return spec != nullptr && control_.access().write(*spec, value).ok();
 	}
 
 	AppliedEffect& effect_;
 	grip::OverlayParameters& host_;
-	LiveAccess access_;
-	detail::Context context_;
-	ControlValues values_;
+	ControlSession control_;
 };
 
 /*! Draws in the image's plane on the host's canvas. */

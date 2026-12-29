@@ -128,6 +128,8 @@ private:
 	void compare(const Question& question, const std::string& when) const;
 	void checkPromises() const;
 	void checkDamage();
+	/*! Each parameter with a view of the effect gets one. */
+	void checkViews();
 
 	detail::EffectModel model_;
 	Options options_;

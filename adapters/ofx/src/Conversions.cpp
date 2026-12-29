@@ -116,6 +116,25 @@ bool hasEditor(const ParamSpec& spec)
 	return spec.kind == ParamKind::CurvesValue || spec.kind == ParamKind::GradientValue || spec.kind == ParamKind::LevelsValue || spec.kind == ParamKind::Custom;
 }
 
+bool opensWindow(const ParamSpec& spec)
+{
+	return spec.kind == ParamKind::Custom ? spec.control.has_value() : spec.kind == ParamKind::ViewRow || hasEditor(spec);
+}
+
+std::string shownName(const ParamSpec& spec)
+{
+	if (!hasEditor(spec)) {
+		return spec.key;
+	}
+	return opensWindow(spec) ? "opengrip_edit_" + spec.key : std::string();
+}
+
+const ParamSpec* windowOf(const detail::ParamTable& table, std::string_view button)
+{
+	const auto found = std::find_if(table.specs().begin(), table.specs().end(), [&](const ParamSpec& spec) { return opensWindow(spec) && shownName(spec) == button; });
+	return found != table.specs().end() ? &*found : nullptr;
+}
+
 bool hasValue(const ParamSpec& spec)
 {
 	return spec.kind != ParamKind::Image && spec.kind != ParamKind::Button && spec.kind != ParamKind::ViewRow && spec.kind != ParamKind::Group;
@@ -296,6 +315,12 @@ void declareParameter(grip::ContextDescriptor& context, const ParamSpec& spec, c
 	case ParamKind::LevelsValue:
 	case ParamKind::Custom:
 		finish(params.addCustom(spec.key).defaultValue(start.toText()), spec, table, true);
+		if (opensWindow(spec)) {
+			ParamSpec button = spec;
+			button.id = spec.id + kExtraIdOffset;
+			button.kind = ParamKind::Button;
+			finish(params.addPushButton(shownName(spec)), button, table);
+		}
 		break;
 	case ParamKind::Button:
 	case ParamKind::ViewRow:

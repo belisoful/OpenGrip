@@ -32,9 +32,11 @@ struct Saved {
 	bool isOlder() const { return olderSchema || !unwritten.empty(); }
 };
 
+class ControlWindows;
+
 class AppliedEffect final : public grip::ImageEffect {
 public:
-	explicit AppliedEffect(const Plugin& plugin) : plugin_(plugin) {}
+	explicit AppliedEffect(const Plugin& plugin);
 	~AppliedEffect() override;
 
 	const Plugin& plugin() const { return plugin_; }
@@ -54,6 +56,10 @@ public:
 	Error save(const std::string& key, const Bytes& data);
 	Error saveRecords(const std::string& analysis, const detail::RecordMap& records, Rate rate);
 	void setLook(const detail::ParamSpec& spec, std::optional<bool> shown, std::optional<bool> enabled);
+
+	/*! The user changed these parameters, or saved data, with a control of the effect. A host does not report the
+	    plug-in's own writes, so the hooks run here. */
+	void controlWrote(const std::vector<ParameterId>& written, double hostTime);
 
 	/*! Runs a posted change now. */
 	void run(const detail::PostedChange& change);
@@ -85,6 +91,9 @@ private:
 	void storeSchema();
 	/*! A duplicate takes an identifier of its own. */
 	void separate();
+	/*! Runs `changed` for a parameter, and shows what it has to tell. */
+	Error runChanged(const detail::ParamSpec& spec, double hostTime);
+	/*! Runs `refresh`, and shows the new values in the open windows. */
 	void refresh(double hostTime);
 	void setSaved(std::function<void(Saved&)> change);
 	void show(const Error& error, const std::vector<std::string>& messages);
@@ -97,6 +106,7 @@ private:
 	std::shared_ptr<const Saved> saved_{std::make_shared<Saved>()};
 	std::map<ParameterId, Look> looks_;
 	std::atomic<bool> showsError_{false};
+	std::shared_ptr<ControlWindows> windows_;
 	bool live_{false};
 };
 

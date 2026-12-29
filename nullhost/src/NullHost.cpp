@@ -654,6 +654,7 @@ void NullHost::check()
 		}
 	}
 	checkPromises();
+	checkViews();
 	if (model_.descriptor().pixelLocal && scenes_[0]) {
 		const Answer before = render({.progress = 0.5});
 		const Point center{std::floor(options_.size.width / 2) + 0.5, std::floor(options_.size.height / 2) + 0.5};
@@ -669,6 +670,18 @@ void NullHost::check()
 	checkDamage();
 	values_ = values;
 	state_ = state;
+}
+
+void NullHost::checkViews()
+{
+	Access access(*this);
+	const detail::Context context = contextAt({.time = playhead_});
+	ControlValues values(context, access);
+	for (const ParamSpec& spec : model_.params().specs()) {
+		if (spec.control && model_.control(spec.id, values) == nullptr) {
+			report("control makes no view for the parameter \"" + spec.key + "\".");
+		}
+	}
 }
 
 void NullHost::checkDamage()

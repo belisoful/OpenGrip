@@ -48,6 +48,13 @@ Rate exactRate(double framesPerSecond);
 bool hasValue(const detail::ParamSpec& spec);
 /*! Whether the value is bytes that only an editor of the plug-in shows. */
 bool hasEditor(const detail::ParamSpec& spec);
+/*! Whether a button opens a window for the parameter: an editor, or a view of the effect. */
+bool opensWindow(const detail::ParamSpec& spec);
+/*! The OpenFX name of what the user sees of the parameter: itself, or the button of its window. Empty for a value that
+    nothing shows. */
+std::string shownName(const detail::ParamSpec& spec);
+/*! The parameter whose window a button opens, or null. */
+const detail::ParamSpec* windowOf(const detail::ParamTable& table, std::string_view button);
 detail::Stored toStored(const detail::ParamSpec& spec, const grip::Value& value, const Stage& stage);
 grip::Value fromStored(const detail::ParamSpec& spec, const detail::Stored& value, const Stage& stage);
 /*! A default of `ParamSpec`, where a point is a fraction of the image. */

@@ -291,6 +291,8 @@ void mistakes()
 	CHECK(checked([](Small& e) { e.prepares = [](Prepare& p) { const bool part = p.requested().width() < 60; p.dependsOn(Bytes{static_cast<std::uint8_t>(part)}); return Error::none(); }; }, "another answer for a part"));
 	CHECK(checked([](Small& e) { e.prepares = [calls = std::make_shared<std::atomic<int>>(0)](Prepare& p) { p.dependsOn(Bytes{static_cast<std::uint8_t>(++*calls)}); return Error::none(); }; }, "two answers"));
 	CHECK(checked([](Small& e) { e.prepares = [](Prepare&) { static_cast<void>(Time{1, 0}.seconds()); return Error::none(); }; }, "counts as 1"));
+	CHECK(checked([](Small& e) { e.declares = [](Parameters& p) { p.view(1, "a", "A", {100, 50}); }; }, "makes no view for the parameter \"a\""));
+	CHECK(checked([](Small& e) { e.declares = [](Parameters& p) { p.gradient(1, "a", "A"); p.curves(2, "b", "B", {}); p.levels(3, "c", "C"); }; }, ""));
 	CHECK(checked([](Small& e) { e.set = [](EffectDescriptor& d) { d.key = "no good"; }; }, "letters, digits"));
 	CHECK(checked([](Small& e) { e.set = [](EffectDescriptor& d) { d.name = "A name that is far too long for Adobe"; }; }, "shortName"));
 	CHECK(checked([](Small& e) { e.declares = [](Parameters& p) { p.number(1, "a", "A"); p.number(1, "b", "B"); }; }, "1"));

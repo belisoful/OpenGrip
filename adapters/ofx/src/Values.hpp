@@ -57,6 +57,8 @@ public:
 	const std::vector<std::string>& messages() const { return messages_; }
 	/*! Closes the undo step. The next write opens another. */
 	void endEdit() { edit_.reset(); }
+	/*! The parameters written since the last call, each once. Nothing when not even saved data was written. */
+	std::optional<std::vector<ParameterId>> takeWritten() { return std::exchange(written_, std::nullopt); }
 
 private:
 	/*! Puts every write of the hook into one undo step, which opens with the first. */
@@ -66,6 +68,31 @@ private:
 	double time_;
 	std::optional<grip::ParamSet::Edit> edit_;
 	std::vector<std::string> messages_;
+	std::optional<std::vector<ParameterId>> written_;
+};
+
+/*! The values as a control of the effect reaches them, for as long as it stays. */
+class ControlSession {
+public:
+	explicit ControlSession(AppliedEffect& effect) : effect_(effect), time_(effect.host().time().currentTime()), access_(effect, time_), context_(access_.context()), values_(context_, access_) {}
+	ControlSession(const ControlSession&) = delete;
+	ControlSession& operator=(const ControlSession&) = delete;
+
+	ControlValues& values() { return values_; }
+	LiveAccess& access() { return access_; }
+	const LiveAccess& access() const { return access_; }
+	/*! Follows the time and the place of an event. */
+	void moveTo(double hostTime);
+	/*! Runs the hooks for what the event wrote, and says whether it wrote anything. The writes until the step closes are
+	    one undo step. */
+	bool endEvent(bool closesStep = true);
+
+private:
+	AppliedEffect& effect_;
+	double time_;
+	LiveAccess access_;
+	detail::Context context_;
+	ControlValues values_;
 };
 
 /*! One question of the host, with the answer of `prepare`. */

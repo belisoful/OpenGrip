@@ -66,7 +66,7 @@ target_link_libraries(opengrip_nullhost PUBLIC opengrip)
 target_compile_options(opengrip_nullhost PRIVATE ${OPENGRIP_WARNINGS})
 
 # The adapter of the host. Its entry points are compiled into each product.
-add_library(opengrip_ofx STATIC EXCLUDE_FROM_ALL adapters/ofx/src/AppliedEffect.cpp adapters/ofx/src/Conversions.cpp adapters/ofx/src/Device.cpp adapters/ofx/src/LiveEffects.cpp adapters/ofx/src/OverlayParts.cpp adapters/ofx/src/Plugin.cpp adapters/ofx/src/Values.cpp)
+add_library(opengrip_ofx STATIC EXCLUDE_FROM_ALL adapters/ofx/src/AppliedEffect.cpp adapters/ofx/src/ControlWindows.cpp adapters/ofx/src/Conversions.cpp adapters/ofx/src/Device.cpp adapters/ofx/src/LiveEffects.cpp adapters/ofx/src/OverlayParts.cpp adapters/ofx/src/Plugin.cpp adapters/ofx/src/Values.cpp)
 set_target_properties(opengrip_ofx PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(opengrip_ofx PUBLIC opengrip)
 target_compile_options(opengrip_ofx PRIVATE ${OPENGRIP_WARNINGS})
@@ -81,17 +81,23 @@ if(OPENGRIP_BUILD_TESTS)
   endforeach()
 
   # The adapter in OfxGrip's mini host. The older release of a fixture gives a project to open.
-  set(fixtures tests/ofx/Changes.cpp tests/ofx/Light.cpp tests/ofx/Operations.cpp tests/ofx/Placed.cpp)
+  set(fixtures tests/ofx/Changes.cpp tests/ofx/Controls.cpp tests/ofx/Light.cpp tests/ofx/Operations.cpp tests/ofx/Placed.cpp)
   opengrip_add_product(Fixtures IDENTIFIER org.opengrip.fixtures EFFECTS ${fixtures}
     KERNELS "${OFXGRIP_DIR}/plugins/Spot/Spot.slang" "${OFXGRIP_DIR}/tests/fixtures/kernels/GripBlur.slang")
   # For a look at a real host. It shows the part that a host asks for, so its parts differ from the whole.
-  opengrip_add_product(OpenGripMoments IDENTIFIER org.opengrip.live EFFECTS tests/ofx/Moments.cpp)
+  opengrip_add_product(OpenGripMoments IDENTIFIER org.opengrip.live EFFECTS tests/ofx/Moments.cpp tests/ofx/Controls.cpp)
   opengrip_add_product(OlderFixtures IDENTIFIER org.opengrip.older EFFECTS tests/ofx/Changes.cpp)
   target_compile_definitions(ofxgrip_plugin_OlderFixtures PRIVATE OPENGRIP_TEST_OLDER)
   add_executable(test_adapter tests/ofx/adapter.cpp)
   target_link_libraries(test_adapter PRIVATE OfxGrip::minihost)
   add_dependencies(test_adapter ofxgrip_plugin_Fixtures ofxgrip_plugin_OlderFixtures)
   add_test(NAME adapter COMMAND test_adapter "${CMAKE_CURRENT_BINARY_DIR}/Fixtures.ofx.bundle" "${CMAKE_CURRENT_BINARY_DIR}/OlderFixtures.ofx.bundle")
+  # The windows. The adapter is linked in, because the test holds the views that a platform would.
+  add_executable(test_windows tests/ofx/windows.cpp tests/ofx/Controls.cpp adapters/ofx/src/Entry.cpp)
+  target_include_directories(test_windows PRIVATE adapters/ofx/src)
+  target_compile_definitions(test_windows PRIVATE "OPENGRIP_PRODUCT=\"org.opengrip.windows\"")
+  target_link_libraries(test_windows PRIVATE opengrip_ofx OfxGrip::minihost)
+  add_test(NAME windows COMMAND test_windows)
   # Their rules in the null host.
   add_dependencies(test_hooks check_Fixtures)
   add_test(NAME fixtures COMMAND check_Fixtures)

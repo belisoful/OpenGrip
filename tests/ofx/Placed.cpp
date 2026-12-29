@@ -25,11 +25,15 @@ class Placed final : public Effect {
 		fade_ = params.button(2, "fade", "Fade");
 		level_ = params.number(3, "level", "Level");
 		corner_ = params.button(4, "corner", "To the Corner");
+		moves_ = params.integer(5, "moves", "Moves");
 	}
 	Error changed(Change& change) const override
 	{
 		if (change.is(corner_)) {
 			return change.set(center_, Point{0, 0});
+		}
+		if (change.is(center_)) {
+			return change.set(moves_, change.value(moves_) + 1);
 		}
 		return change.is(fade_) && change.clip() ? change.setKeys(level_, {{change.clip()->at(0), 0}, {change.clip()->at(1), 9}}) : Error::none();
 	}
@@ -61,6 +65,7 @@ class Placed final : public Effect {
 	ButtonParam fade_;
 	NumberParam level_;
 	ButtonParam corner_;
+	IntegerParam moves_;
 };
 
 }  // namespace

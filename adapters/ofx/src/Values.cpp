@@ -212,6 +212,26 @@ void LiveAccess::beginEdit()
 	}
 }
 
+void ControlSession::moveTo(double hostTime)
+{
+	time_ = hostTime;
+	access_.moveTo(hostTime);
+	context_.moment = access_.context().moment;
+}
+
+bool ControlSession::endEvent(bool closesStep)
+{
+	const std::optional<std::vector<ParameterId>> written = access_.takeWritten();
+	if (written) {
+		// The step is still open, so what the hooks write belongs to it.
+		effect_.controlWrote(*written, time_);
+	}
+	if (closesStep) {
+		access_.endEdit();
+	}
+	return written.has_value();
+}
+
 Error LiveAccess::write(const ParamSpec& spec, const Stored& value)
 {
 	beginEdit();
@@ -220,7 +240,14 @@ Error LiveAccess::write(const ParamSpec& spec, const Stored& value)
 	unsigned keys = 0;
 	// As the host's own controls do, a write adds a keyframe only to a parameter that has some.
 	const bool animated = spec.animates && params.keyCount(handle, keys).ok() && keys > 0;
-	return params.write(spec.id, animated ? std::optional<grip::Time>(time_) : std::nullopt, fromStored(spec, value, stage_));
+	if (Error error = params.write(spec.id, animated ? std::optional<grip::Time>(time_) : std::nullopt, fromStored(spec, value, stage_))) {
+		return error;
+	}
+	std::vector<ParameterId>& written = written_ ? *written_ : written_.emplace();
+	if (std::find(written.begin(), written.end(), spec.id) == written.end()) {
+		written.push_back(spec.id);
+	}
+	return Error::none();
 }
 
 Error LiveAccess::writeKeys(const ParamSpec& spec, const std::vector<std::pair<Time, Stored>>& keys)
@@ -246,12 +273,15 @@ Error LiveAccess::writeKeys(const ParamSpec& spec, const std::vector<std::pair<T
 Error LiveAccess::save(const std::string& key, const Bytes& data)
 {
 	beginEdit();
+	if (!written_) {
+		written_.emplace();
+	}
 	return effect_.save(detail::stateKey(key), data);
 }
 
 void LiveAccess::rename(const ParamSpec& spec, const std::string& name)
 {
-	if (const grip::ParamHandle handle = effect_.params().handle(spec.key)) {
+	if (const grip::ParamHandle handle = effect_.params().handle(shownName(spec))) {
 		static_cast<void>(effect_.params().setLabel(handle, name));
 	}
 }

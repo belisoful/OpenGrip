@@ -246,6 +246,8 @@ void placed(const std::string& path)
 	CHECK(instance->overlayPenMotion({40, 50}, 103) == kOfxStatOK);
 	CHECK(instance->overlayPenUp({40, 50}, 103) == kOfxStatOK);
 	CHECK(numericValue(*instance, "center", 103) == std::vector<double>({40, 50}));
+	// The drag is the user's change, which the host does not report.
+	CHECK(numericValue(*instance, "moves", 103)[0] >= 1);
 	CHECK(instance->editDepth() == 0);
 }
 

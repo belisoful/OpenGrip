@@ -2,6 +2,7 @@
 // Copyright © 2026 Belisoful
 #include "AppliedEffect.hpp"
 
+#include "ControlWindows.hpp"
 #include "Device.hpp"
 #include "LiveEffects.hpp"
 #include "OverlayParts.hpp"
@@ -51,8 +52,11 @@ std::unique_ptr<const Host> factsOf(grip::HostInstance& instance, grip::EffectKi
 
 }  // namespace
 
+AppliedEffect::AppliedEffect(const Plugin& plugin) : plugin_(plugin), windows_(std::make_shared<ControlWindows>(*this)) {}
+
 AppliedEffect::~AppliedEffect()
 {
+	windows_->closeAll();
 	if (live_) {
 		LiveEffects::shared().remove(*this, saved()->id);
 	}
@@ -94,12 +98,14 @@ std::optional<grip::RectD> AppliedEffect::regionOf(ParameterId from, double host
 
 Stage AppliedEffect::stageAt(double hostTime) const
 {
-	// The Fusion page waits for a render to answer. None runs while a script changes a locked composition, so the question
-	// would never return.
-	const std::optional<grip::RectD> region = host().resolvePage() == grip::resolve::kPageFusion ? [&] {
+	const std::optional<grip::RectD> rendered = [&] {
 		const std::lock_guard lock(mutex_);
 		return renderedRegion_;
-	}() : regionOf(0, hostTime);
+	}();
+	// The Fusion page waits for a render to answer. None runs while a script changes a locked composition, so the question
+	// would never return. OpenFX allows the question in an action, and a window's events come outside one.
+	const bool outside = grip::HostInstance::threadPhase() == grip::Phase::None;
+	const std::optional<grip::RectD> region = host().resolvePage() == grip::resolve::kPageFusion || (outside && rendered) ? rendered : regionOf(0, hostTime);
 	const std::string own = clipOf(0);
 	const grip::RenderInfo info = host().renderInfo({.time = hostTime}, context(), plugin_.hasOwnInput() ? std::vector{own} : std::vector<std::string>{});
 	return Stage::of(info, plugin_.hasOwnInput() ? info.clip(own) : nullptr, host().time().timeBounds(), region);
@@ -256,6 +262,7 @@ grip::Error AppliedEffect::created()
 
 void AppliedEffect::destroyed() noexcept
 {
+	windows_->closeAll();
 	if (std::exchange(live_, false)) {
 		const EffectId id = saved()->id;
 		if (LiveEffects::shared().remove(*this, id)) {
@@ -274,9 +281,12 @@ void AppliedEffect::setLook(const ParamSpec& spec, std::optional<bool> shown, st
 		known = {shown.value_or(known.shown), enabled.value_or(known.enabled)};
 		look = known;
 	}
-	const grip::ParamHandle handle = params().handle(spec.key);
-	// The value of an editor's parameter is never shown, and an image is a clip.
-	if (!handle || hasEditor(spec)) {
+	if (opensWindow(spec) && !(look.shown && look.enabled)) {
+		windows_->close(spec.id);
+	}
+	const grip::ParamHandle handle = params().handle(shownName(spec));
+	// An image is a clip.
+	if (!handle) {
 		return;
 	}
 	if (host().profile().has(grip::Quirk::SecretIsPermanent)) {
@@ -293,8 +303,11 @@ void AppliedEffect::setLook(const ParamSpec& spec, std::optional<bool> shown, st
 
 void AppliedEffect::refresh(double hostTime)
 {
-	LiveAccess access(*this, hostTime);
-	model().refresh(access.context(), access);
+	{
+		LiveAccess access(*this, hostTime);
+		model().refresh(access.context(), access);
+	}
+	windows_->follow();
 }
 
 void AppliedEffect::show(const Error& error, const std::vector<std::string>& messages)
@@ -305,6 +318,33 @@ void AppliedEffect::show(const Error& error, const std::vector<std::string>& mes
 	if (error && error.code() != ErrorCode::Cancelled) {
 		static_cast<void>(host().feedback().message(grip::MessageKind::Error, "opengrip.error", error.message()));
 	}
+}
+
+Error AppliedEffect::runChanged(const ParamSpec& spec, double hostTime)
+{
+	Error error = Error::none();
+	std::vector<std::string> messages;
+	{
+		LiveAccess access(*this, hostTime);
+		const detail::Context context = access.context();
+		error = model().changed(context, access, spec.id);
+		messages = access.messages();
+	}
+	show(error, messages);
+	return error;
+}
+
+void AppliedEffect::controlWrote(const std::vector<ParameterId>& written, double hostTime)
+{
+	separate();
+	for (const ParameterId id : written) {
+		if (saved()->unwritten.contains(id)) {
+			setSaved([&](Saved& saved) { saved.unwritten.erase(id); });
+		}
+		static_cast<void>(runChanged(*model().params().find(id), hostTime));
+	}
+	refresh(hostTime);
+	static_cast<void>(flush());
 }
 
 void AppliedEffect::run(const detail::PostedChange& change)
@@ -328,6 +368,7 @@ void AppliedEffect::run(const detail::PostedChange& change)
 grip::Error AppliedEffect::changed(const grip::InstanceChangedArgs& change)
 {
 	if (change.reason == grip::ChangeReason::TimeChanged) {
+		windows_->follow();
 		return grip::Error::none();
 	}
 	Error error = Error::none();
@@ -342,15 +383,11 @@ grip::Error AppliedEffect::changed(const grip::InstanceChangedArgs& change)
 		for (const detail::PostedChange& posted : LiveEffects::shared().takeWaiting(saved()->id)) {
 			run(posted);
 		}
-		if (const ParamSpec* spec = model().params().find(std::string_view(change.name))) {
-			std::vector<std::string> messages;
-			{
-				LiveAccess access(*this, change.time);
-				const detail::Context context = access.context();
-				error = model().changed(context, access, spec->id);
-				messages = access.messages();
-			}
-			show(error, messages);
+		if (const ParamSpec* button = windowOf(model().params(), change.name)) {
+			error = windows_->open(*button);
+			show(error, {});
+		} else if (const ParamSpec* spec = model().params().find(std::string_view(change.name))) {
+			error = runChanged(*spec, change.time);
 		}
 	}
 	refresh(change.time);

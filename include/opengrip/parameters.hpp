@@ -278,7 +278,8 @@ public:
 	ParamBuilder<FontParam> font(ParameterId id, std::string key, std::string name) { return make<FontParam>(id, std::move(key), std::move(name), std::string()); }
 	ParamBuilder<PathParam> path(ParameterId id, std::string key, std::string name) { return make<PathParam>(id, std::move(key), std::move(name), Path()); }
 	ParamBuilder<CurvesParam> curves(ParameterId id, std::string key, std::string name, std::vector<CurveChannel> channels);
-	ParamBuilder<GradientParam> gradient(ParameterId id, std::string key, std::string name) { return make<GradientParam>(id, std::move(key), std::move(name), Gradient()); }
+	/*! Starts from black to white. */
+	ParamBuilder<GradientParam> gradient(ParameterId id, std::string key, std::string name) { return make<GradientParam>(id, std::move(key), std::move(name), Gradient::blackToWhite()); }
 	ParamBuilder<LevelsParam> levels(ParameterId id, std::string key, std::string name) { return make<LevelsParam>(id, std::move(key), std::move(name), Levels()); }
 	template <Saved T>
 	ParamBuilder<CustomParam<T>> custom(ParameterId id, std::string key, std::string name)

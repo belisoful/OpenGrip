@@ -424,7 +424,7 @@ A parameter has a number, a key, and a name: `params.number(2, "softness", "Soft
 | --- | --- |
 | 1 to 4900 | The author's |
 | 4901 to 5000 | OpenGrip's own: the progress of a transition is 4901, and its second image is 4902. A parameter here never needs an extra number |
-| 5001 to 9900 | The parameter's number plus 5000: the end of a group, the alpha of a color, the depth of a 3D point |
+| 5001 to 9900 | The parameter's number plus 5000: the end of a group, the alpha of a color, the depth of a 3D point, the button of a window |
 | 9901 to 9999 | The host libraries' |
 
 The libraries use the last range from 9980 today: FxGrip's licensing starts there and reaches 9992, and all three have fixed
@@ -522,6 +522,7 @@ public:
 - `range`, `slider`, and `decimals` are for numbers, percentages, and integers. A detail that the type does not have fails
   the build.
 - Text, font, path, curves, gradient, and levels bring their control. The adapter picks its place.
+- A gradient starts from black to white.
 - A menu's rows are saved by position, so a release only appends entries. An entry that is no longer offered stays in the
   list.
 - A project from a newer release can hold a position past the last entry. Every read then gives the key of the default entry,
@@ -882,6 +883,8 @@ Posted postChange(const EffectId& effect, std::function<Error(Writer&)> change);
 - **Two threads.** While a change runs, another thread's `postChange` gives `Ran` and returns. That change runs right after the first
   one, so neither thread waits for the other. It is lost if the effect goes away first.
 - `Capability::WritesAnyTime` tells the two apart before the call.
+- **What a control writes is the user's change.** After each event of a view, an editor, or an overlay, `changed` runs for every
+  parameter that the event wrote, and `refresh` follows. What `changed` writes there runs no further `changed`.
 
 ## 9. Saved data and objects
 
@@ -989,6 +992,11 @@ public:
 - A view draws into an image and gets pointer and key events. It serves a `ViewParam` row and a custom parameter with
   `control`.
 - The adapter picks the place: the inspector row in FxPlug, the row in After Effects, and in OpenFX a window behind a button.
+- In OpenFX a second click brings the open window to the front. Hiding or disabling the parameter closes it, and so does the
+  end of the effect. The stated size is the smallest one, and the window grows up to three times as large.
+- From a press to its release, the writes are one undo step where the host allows it. A view is drawn again after its own
+  writes, after a change elsewhere, and when the host reports a new time. A drag is not interrupted.
+- The null host reports a parameter with `control`, and a `ViewParam`, for which `Effect::control` makes no view.
 
 ## 12. Tools
 
@@ -1137,7 +1145,8 @@ Checked against the headers of OfxGrip `e73894a`.
 | Number | `ParamBuilder::id` |
 | Menu | `addChoice`, saved by index |
 | Point | `Double2D` in canonical coordinates. The adapter moves the origin to the lower left corner of `Source` |
-| Curves, levels, gradient, custom | A custom parameter with the encoded value, and an editor in the plug-in's window. Resolve does not animate one |
+| Curves, levels, gradient, custom | A custom parameter with the encoded value, hidden, and a button `opengrip_edit_<key>` that opens its editor or view. Resolve does not animate one |
+| A `ViewParam` | A button under its own key, which opens the window |
 | `StateEntry`, records | `ofxgrip_state`, under `opengrip.<key>` |
 | `prepare` | Asked by `regionOfDefinition`, `regionsOfInterest`, `framesNeeded`, and `identity`, and at the start of `render` |
 | `passThrough` | `identity`, with the time of the request |
@@ -1266,7 +1275,9 @@ The plan's section 4 follows this document.
   wait. This stays so. It only concerns an effect that also has a kernel, because every other effect gets its frames in memory. An
   effect that reads pixels in every host has no kernel.
 - `Prepare::dependsOn` does nothing, because an OpenFX host has no way to take such a statement.
-- Views, windows, and the editors of curves, levels, and gradients are not written yet. Their values are saved and read.
+- Linux has no window. The button then shows a message.
+- The editor of curves has an undo history of its own, with ⌘Z. Those of gradients and levels have none. The levels editor shows no
+  histogram of the image.
 
 **Left out for now:**
 
