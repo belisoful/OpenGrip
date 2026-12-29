@@ -164,6 +164,7 @@ struct Rect {
 	double width() const;
 	double height() const;
 	bool empty() const;
+	/*! An empty one stays empty. */
 	Rect grown(double by) const;
 	/*! `Rect{}` when the two do not meet. */
 	Rect intersect(const Rect& other) const;
