@@ -1,6 +1,6 @@
 # OpenGrip Plan
 
-Date: 2026-12-29. Status: draft for the developer's decisions (section 10). Nothing is built.
+Date: 2026-12-29. Status: the developer accepted section 10 on 2026-12-29. The trial of section 11 comes first.
 
 OpenGrip is the common plug-in API of the Grip family. An author writes one effect, and it runs in Final
 Cut Pro and Motion (through FxGrip), in Resolve, Nuke, Natron, and other OpenFX hosts (through OfxGrip),
@@ -21,7 +21,7 @@ FxGrip-Examples `03cc7aa`, OfxGrip-Examples `1f6638d`, AEGrip-Examples `5a51802`
   author. A second, thin part builds an existing OfxGrip or AEGrip effect for the other hosts through the
   adapters the libraries already have. An Objective-C effect of FxGrip stays on FxPlug.
 - **OpenGrip-Examples** gets all 54 effects in two forms, 108 sources in all.
-- **Six decisions** are needed before code is written (section 10).
+- **Six decisions** shape the work. The developer has made them (section 10).
 
 ## 2. What the ports prove
 
@@ -551,16 +551,16 @@ OpenGrip-Examples can start from that one. Decision 6 covers the publication.
 
 ## 10. Decisions for the developer
 
-| # | Question | Recommendation |
+The developer accepted all six on 2026-12-29.
+
+| # | Question | Answer |
 | --- | --- | --- |
 | 1 | What should the shim do? | A and B of section 7: fill in what a host lacks, and build existing OfxGrip and AEGrip effects for the other hosts through the adapters that exist. No C |
 | 2 | One constant object per effect, with the applied effect's data passed in? | Yes. You chose this for AEGrip on 2026-12-26, and the ports confirm it for all hosts |
 | 3 | When does the C interface come? | After the C++ API has passed on all three hosts. It covers the effect contract, not the tools |
 | 4 | May the spike of section 11 be built? | Yes. It is small, it can be thrown away, and it tests the open parts of the API |
 | 5 | Is MIT the license of OpenGrip and OpenGrip-Examples? | Yes. FxGrip, OfxGrip, and AEGrip use it |
-| 6 | When does OpenGrip-Examples go to GitHub, and as what? | Work locally first. Create it as a public repository when the first set passes. Each step waits for your yes |
-
-Decisions 1 to 3 shape the API. Without 4 the work stops at step 1 of section 11.
+| 6 | When does OpenGrip-Examples go to GitHub, and as what? | Work locally first. Create it as a public repository when the first set passes. Creating it, each push, and each publication wait for your yes |
 
 ## 11. Certain, open, and the order
 
