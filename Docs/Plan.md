@@ -81,7 +81,7 @@ Final Cut Pro. Resolve ran the OpenFX ports.
  ──────────────────────────────────────────────────────────────────────
   FxGrip                  OfxGrip `ofx/`          AEGrip `ae/`
  ──────────────────────────────────────────────────────────────────────
-  GripTruck: types, images, kernels, overlay parts, editors, engines
+  GripTruck: the tools that move there after the comparison (section 8)
 ```
 
 Rules:
@@ -217,9 +217,9 @@ One form for every host, which the existing adapters already produce:
   source serves every host.
 - The `GripKernel` module itself differs. FxGrip's copy has `gripStraight`, `gripPremultiplied`, `gripSampleCubic`, and
   `gripLevels`. The copies in OfxGrip and AEGrip lack them. The tile structure is 560 bytes in all three. GripTruck's plan
-  starts the one official module from FxGrip's copy. Until it exists, an OpenGrip kernel does not use these four functions.
-- The adapter runs a kernel on the frame's own device and queue, through GripTruck's engine once it exists. Until then
-  it uses the host library's engine. All three read the same kernel files.
+  starts the one official module from FxGrip's copy. GripTruck prepares that common text now. Until the libraries carry it, an OpenGrip kernel does not use these four functions.
+- The adapter runs a kernel on the frame's own device and queue, with the host library's engine. GripTruck's engine can
+  replace it later, if the comparison of section 8 moves the engine there. All three read the same kernel files.
 - The GPU paths told to a host follow from the builds that exist for every kernel of the effect.
 - `render` can reach the raw device, queue, and buffers.
 - FxPlug delivers Metal textures only. A CPU render gets a copy in memory and writes back.
@@ -408,9 +408,20 @@ OpenGrip depends on GripTruck and the host libraries. GripTruck depends on none 
 same table. GripTruck gets no C interface, so OpenGrip's C header defines its own forms of time, images, and GPU handles. The
 types and images in OpenGrip's public API are agreed with GripTruck before either fixes them.
 
-**Until GripTruck exists**, OpenGrip does not write a second copy of the tools. OfxGrip and AEGrip share 75 tool
-headers under the same names, and FxGrip's adapters carry copies. The spike in section 11 uses the copy of the host
-library that is built.
+**The order of 2026-12-29.** GripTruck's plan (section 6) records a decision of the developer. FxGrip, OfxGrip, and AEGrip
+first become as specific to their hosts as they can. Then the three are compared, tool by tool, and a tool moves to
+GripTruck or stays. So the table says where a shared tool belongs. It does not say that every tool moves.
+
+This has four effects here:
+
+- **Tools.** OpenGrip writes no second copy of an engine, an editor, or a control. Each adapter uses the tools of its host
+  library, for as long as they stay there.
+- **Basic types.** The effect contract needs time, point, rectangle, color, and an image view before GripTruck has them.
+  OpenGrip 0.x defines these few itself, as plain structures. They are provisional until GripTruck's types are agreed.
+- **Adapters.** The host libraries' APIs will change. A native adapter starts when the owner of its library says that the
+  API it needs is settled. The spike uses pinned commits and does not wait.
+- **Drift.** OfxGrip and AEGrip share 75 tool headers today, and FxGrip's adapters carry copies. They may differ more
+  later. The comparison between hosts shows when that changes a picture.
 
 ## 9. OpenGrip-Examples
 
@@ -581,8 +592,9 @@ answers to decisions 1 to 3.
 | An FxPlug app built by CMake | A trial. FxGrip builds in Xcode today. The fallback is a generated Xcode project, as `FxGrip-Examples/Ports` has |
 | Anything in Premiere beyond software rendering | AEGrip's live phase from 2026-12-30: questions L-06, L-07, L-19, L-20 |
 | Straight color, row order, and rounding on Adobe | L-08, L-13, L-17 |
-| The final types in the API | GripTruck's first types and images |
-| DirectX 12 and CUDA on Adobe | AEGrip after 0.1, or GripTruck's engine |
+| The final types in the API | OpenGrip's own few types first, then GripTruck's after the comparison of the libraries |
+| Which tools are common, and which differ by host | The comparison of the finished host libraries |
+| DirectX 12 and CUDA on Adobe | AEGrip after 0.1 |
 
 ### 11.3 Order
 
@@ -591,13 +603,13 @@ answers to decisions 1 to 3.
 | 0 | This plan | — | The developer has answered section 10 |
 | 1 | The comparison tool, the case format, and cases for five examples | Decision 4, or a yes to this step alone | The five originals give stored frames in their own mini hosts |
 | 2 | The spike: a small OpenGrip header over the AEGrip-shaped API, which all three libraries already offer (AEGrip itself, OfxGrip's adapter, FxGrip's adapter). Examples: Vignette, Wipe, CircleUI, FxBrightnessAnalysis, Title | Decisions 1, 2, 4 | One source of each runs in all three mini hosts, and the plan's open points have answers |
-| 3 | The API document and the native OpenFX adapter | Step 2 | The five examples pass in OfxGrip's mini host and in Resolve |
-| 4 | The FxPlug adapter | Step 3 | They pass in the test host, Motion, and Final Cut Pro |
-| 5 | The Adobe adapter | Step 3, and AEGrip's corrections from its live phase | They pass in the mini host, and live while the subscription lasts |
+| 3 | The API document and the native OpenFX adapter | Step 2, and OfxGrip's settled API | The five examples pass in OfxGrip's mini host and in Resolve |
+| 4 | The FxPlug adapter | Step 3, and FxGrip's settled API | They pass in the test host, Motion, and Final Cut Pro |
+| 5 | The Adobe adapter | Step 3, and AEGrip's settled API after its live phase | They pass in the mini host, and live while the subscription lasts |
 | 6 | Shim B and the adapter forms | Decision 1 | All 54 adapter forms build for every host |
 | 7 | The direct ports, in groups: kernels and CPU filters, second images and transitions, time, controls, analysis, 3D and inference | Steps 3 to 5 | Each group passes section 9.7 |
 | 8 | The C interface and a Rust example | Step 5 | The same small effect in C++, C, and Rust gives the same frames on every host |
-| 9 | 1.0 | GripTruck, and the 2.x host libraries | Every example passes on every host and platform that supports it |
+| 9 | 1.0 | The comparison of the tools, the types agreed with GripTruck, and the 2.x host libraries | Every example passes on every host and platform that supports it |
 
 Why the spike sits on the AEGrip-shaped API: it already runs on every host, so one thin adapter covers three hosts. It
 inherits that route's limits, for example the refused analysis on FxPlug. The spike therefore shows the gap and does not
@@ -637,6 +649,6 @@ FxPlug effects into a few plug-ins, and links examples without full debug inform
 | --- | --- |
 | The common API becomes the smallest common part | Capabilities, host extensions, and per-host files (4.13) |
 | Adobe's live hosts contradict the mini host | The Adobe adapter comes last of the three |
-| The libraries change under OpenGrip | Pinned commits, and an update as a change of its own with the comparison run |
-| A fourth copy of the tools appears | Section 8: use the host library's copy until GripTruck exists |
+| The libraries change under OpenGrip | Pinned commits, an update as a change of its own with the comparison run, and native adapters only on a settled API |
+| A fourth copy of the tools appears | Section 8: each adapter uses the host library's tools. OpenGrip defines only the few types of its contract |
 | Two ways to write a portable effect confuse authors | The documents name OpenGrip's API for new effects and the shim for existing ones |
