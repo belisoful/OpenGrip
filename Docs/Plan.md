@@ -1,6 +1,6 @@
 # OpenGrip Plan
 
-Date: 2026-12-29. Status: the developer accepted section 10 on 2026-12-29. The trial of section 11 is done, and [Trial.md](Trial.md) has its results. The developer approved the first half of step 3, the API document, on the same day. [API.md](API.md) waits for the review, and the OpenFX adapter is not started.
+Date: 2026-12-29. Status: the developer accepted section 10 on 2026-12-29. The trial of section 11 is done, and [Trial.md](Trial.md) has its results. The developer approved the first half of step 3, the API document, on the same day. The developer accepted [API.md](API.md) on 2026-12-29, and the OpenFX adapter is in work.
 
 OpenGrip is the common plug-in API of the Grip family. An author writes one effect, and it runs in Final
 Cut Pro and Motion (through FxGrip), in Resolve, Nuke, Natron, and other OpenFX hosts (through OfxGrip),
@@ -86,7 +86,8 @@ Final Cut Pro. Resolve ran the OpenFX ports.
 
 Rules:
 
-- The SDK includes no header of a host library and no host SDK.
+- The SDK includes no host SDK. It includes no header of a host library either, with one exception: `opengrip/tools.hpp` gives a
+  closed list of names to the host library's tool types (section 12 of [API.md](API.md)).
 - An adapter uses only the public API of its library. A need for a private path is a gap in that library. It is
   reported to the session that owns the library and fixed there.
 - The adapters never include each other. A binary contains one adapter.
@@ -96,7 +97,8 @@ Rules:
 
 ### 4.2 The contract and the author API
 
-An author derives from `opengrip::Effect`. The sketch shows the shape. The names are not final.
+An author derives from `opengrip::Effect`. The sketch shows the shape. [API.md](API.md) has the final names, and it counts where the
+two differ.
 
 ```cpp
 class Wipe final : public opengrip::Effect {
@@ -113,8 +115,8 @@ class Wipe final : public opengrip::Effect {
 	}
 	Error prepare(Prepare& frame) const override      // names what the render reads and yields
 	{
-		frame.request(kFrom, frame.requested());
-		frame.request(kTo, frame.requested());
+		frame.request(kInput);
+		frame.request(kNext);
 		return Error::none();
 	}
 	Error render(const Frame& frame) const override;  // reads the requested images and the snapshot
@@ -130,7 +132,7 @@ hook is `const`, so the compiler rejects most code that is unsafe on several thr
 | Hook | FxGrip | OfxGrip | AEGrip |
 | --- | --- | --- | --- |
 | `setup`, `declare` | Plug-in properties, parameter creation | `describe`, `describeInContext` | `setup`, `declareParams`, and the PiPL step |
-| `created`, `restored`, `ended` | Added to a document, setup finished, release | `created`, `destroyed` | `sequenceCreated`, `sequenceRestored`, `sequenceDestroyed` |
+| `upgrade` | After opening | The snapshot, and `created` | With the next change |
 | `changed` | `parameterChanged`, clicks | `changed` | `paramChanged` |
 | `refresh` | After a change and after opening | After a change and after opening | `updateParamsUI` |
 | `prepare` | Plug-in state, `scheduleInputs`, both rectangle calls | Region of definition, regions of interest, frames needed, identity, start of render | `preRender` |
@@ -155,9 +157,9 @@ exception across the boundary. Two points change:
   OpenFX identifier, and Adobe's match name of at most 31 bytes. A product that moves from another library keeps
   the ones its projects contain.
 - **Parameters.** Each has a key and a number. OpenFX saves the key. FxPlug and Adobe save the number.
-  - Author numbers run from 1 to 4999.
-  - 5000 to 9989 are for the extra parameters Adobe needs, such as a group's end or a color's alpha.
-  - 9990 to 9999 belong to the framework. OfxGrip and AEGrip reserve them from 9991, and FxGrip also uses 9990.
+  - Author numbers run from 1 to 4900. OpenGrip uses 4901 to 5000.
+  - 5001 to 9900 are for the extra parameters Adobe needs, such as a group's end or a color's alpha: the parameter's number plus 5000.
+  - 9901 to 9999 belong to the host libraries. FxGrip's licensing starts at 9980 today.
   - A retired number stays in the declaration.
 - **Names** longer than 31 bytes need a short form for Adobe. The build reports one that is missing.
 
@@ -166,7 +168,7 @@ exception across the boundary. Two points change:
 | Number, percent, integer | Native | Native | Slider |
 | Angle, counterclockwise in degrees | Native | Native | Native, sign turned |
 | Toggle, button, group | Native | Native | Native |
-| Choice with stable entry keys | Native, saved as an index | Native | Native, saved as an index. Entries are only appended |
+| Choice with stable entry keys | Native, saved as an index | Native, saved as an index | Native, saved as an index. Entries are only appended on every host |
 | Color | Native | Native | Native, with a slider for the alpha |
 | Point | Native | Native | Native |
 | 3D point | A point and a depth slider | Native | After Effects. Premiere: a point and a slider |
@@ -222,7 +224,7 @@ One form for every host, which the existing adapters already produce:
 - The adapter runs a kernel on the frame's own device and queue, with the host library's engine. GripTruck's engine can
   replace it later, if the comparison of section 8 moves the engine there. All three read the same kernel files.
 - The GPU paths told to a host follow from the builds that exist for every kernel of the effect.
-- `render` can reach the raw device, queue, and buffers.
+- `render` has no raw access to the device and its buffers yet (section 18 of [API.md](API.md)).
 - FxPlug delivers Metal textures only. A CPU render gets a copy in memory and writes back.
 - On macOS all hosts use Metal. Windows and Linux have CUDA and OpenCL in OpenFX hosts today. AEGrip has no GPU path
   on Windows yet.

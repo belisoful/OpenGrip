@@ -1,15 +1,15 @@
 # The OpenGrip API
 
-Date: 2026-12-29. Status: **proposed, waiting for the developer's review.** Nothing in it is built: no adapter, no
-null host, no build function, and no report. The text describes how they work once they are.
+Date: 2026-12-29. Status: **accepted by the developer on 2026-12-29.** The null host and the native OpenFX adapter are
+in work. The build function, the report, and the other adapters are not built yet. The text describes how they work once they are.
 
 This is the first half of step 3 in [the plan](Plan.md). It fixes the names, types, and rules of the C++ API that an effect
 is written against. It starts from the form that [the trial](Trial.md) proved in three mini hosts, and from what the 54
 examples need. Section 17 lists what changed since the trial.
 
-## 1. What to check in the review
+## 1. The six choices
 
-These choices are hard to change once an effect has shipped, or they differ from the plan.
+These choices are hard to change once an effect has shipped, or they differ from the first plan. The developer accepted all six.
 
 | # | Choice | Why | Section |
 | --- | --- | --- | --- |
@@ -1226,8 +1226,7 @@ written with the examples that need them, in step 7.
 | `setKeys` takes fractions of the clip | It takes times, and `Clip::at` gives them from a fraction | Keys at any time |
 | — | `refresh`, `upgrade`, `control`, `passThrough`, `StateEntry`, `PerEffect`, `LinearLight` | The examples of section 16 |
 
-The plan's sections 4.2 and 4.3 still name the hooks `created`, `restored`, and `ended` and the numbers up to 4999, and section 4 names raw GPU access. They
-follow this document once it is accepted.
+The plan's section 4 follows this document.
 
 ## 18. Open points
 
