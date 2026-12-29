@@ -16,7 +16,7 @@ These choices are hard to change once an effect has shipped, or they differ from
 | 1 | Author numbers run from 1 to **4900**, not 4999. The extra number that Adobe needs for a group, an alpha, or a depth is always the parameter's number plus 5000 | The author states one number everywhere, and saved Adobe projects stay valid by a fixed rule | 5 |
 | 2 | A menu is saved **by position on every host**, OpenFX included. Entries are only appended | One rule for all hosts. Resolve reports that it has no menu that saves a key | 5 |
 | 3 | The hooks `created`, `restored`, and `ended` of the plan are **left out** | Adobe cannot write a parameter in them. The examples use them only to attach click actions, models, and editors, which have other places here. `PerEffect` covers objects that live with an applied effect | 4, 9 |
-| 4 | Types of the common tools (curves, paths, overlay parts, text) are **the host library's own** until GripTruck has them | The plan forbids a second copy of the tools and also a host library's header in the SDK. Both cannot hold today. One header, `opengrip/tools.hpp`, is the exception | 12 |
+| 4 | Paths, curves, gradients, levels, overlay parts, and views are **the host library's own types**, under a closed list of names in OpenGrip | The plan forbids a second copy of the tools and also a host library's header in the SDK. Both cannot hold today. One header, `opengrip/tools.hpp`, is the exception | 12 |
 | 5 | Straight color and linear light are set **for the whole effect**, not for each kernel or image | One place to state it, and one conversion | 3, 7 |
 | 6 | An effect in OpenGrip has **nine hooks**, and only `setup` and `render` are required | Everything else has a default | 4 |
 
@@ -133,46 +133,89 @@ An effect sees the same conventions on every host. The adapter converts.
 using Bytes = std::vector<std::uint8_t>;
 
 struct Point {
-	double x{0};
-	double y{0};
+	double x{0}, y{0};
 	constexpr Point() = default;
 	constexpr Point(double x, double y) : x(x), y(y) {}
-	/*! To and from any other structure with these members, such as a tool's point. */
-	template <detail::OtherPoint<Point> T> constexpr Point(const T& p) : x(p.x), y(p.y) {}
-	template <detail::OtherPoint<Point> T> constexpr operator T() const { return T{x, y}; }
+	/*! To and from any other structure with just these members, such as a tool's point. */
+	template <detail::SameMembers<Point> T> constexpr Point(const T& other);
+	template <detail::SameMembers<Point> T> constexpr operator T() const;
+	friend constexpr bool operator==(const Point&, const Point&) = default;
 };
-struct Point3 { double x{0}, y{0}, z{0}; };
-struct Size { double width{0}, height{0}; };
+struct Point3 {
+	double x{0}, y{0}, z{0};
+	constexpr Point3() = default;
+	constexpr Point3(double x, double y, double z) : x(x), y(y), z(z) {}
+	template <detail::SameMembers<Point3> T> constexpr Point3(const T& other);
+	template <detail::SameMembers<Point3> T> constexpr operator T() const;
+	friend constexpr bool operator==(const Point3&, const Point3&) = default;
+};
+struct Size {
+	double width{0}, height{0};
+	friend constexpr bool operator==(const Size&, const Size&) = default;
+};
 /*! `x2` and `y2` are outside. */
 struct Rect {
 	double x1{0}, y1{0}, x2{0}, y2{0};
+	constexpr Rect() = default;
+	constexpr Rect(double x1, double y1, double x2, double y2) : x1(x1), y1(y1), x2(x2), y2(y2) {}
+	template <detail::SameMembers<Rect> T> constexpr Rect(const T& other);
+	template <detail::SameMembers<Rect> T> constexpr operator T() const;
+	/*! 0 when the edges are the wrong way round, as for `height`. */
 	double width() const;
 	double height() const;
 	bool empty() const;
 	Rect grown(double by) const;
+	/*! `Rect{}` when the two do not meet. */
 	Rect intersect(const Rect& other) const;
+	/*! An empty one counts for nothing. */
 	Rect unite(const Rect& other) const;
+	friend constexpr bool operator==(const Rect&, const Rect&) = default;
 };
-struct RGB { double r{0}, g{0}, b{0}; };
-struct RGBA { double r{0}, g{0}, b{0}, a{1}; };
-/*! A color in a render. */
-struct Pixel { float r{0}, g{0}, b{0}, a{0}; };
+struct RGB {
+	double r{0}, g{0}, b{0};
+	constexpr RGB() = default;
+	constexpr RGB(double r, double g, double b) : r(r), g(g), b(b) {}
+	template <detail::SameMembers<RGB> T> constexpr RGB(const T& other);
+	template <detail::SameMembers<RGB> T> constexpr operator T() const;
+	friend constexpr bool operator==(const RGB&, const RGB&) = default;
+};
+struct RGBA {
+	double r{0}, g{0}, b{0}, a{1};
+	constexpr RGBA() = default;
+	constexpr RGBA(double r, double g, double b, double a = 1) : r(r), g(g), b(b), a(a) {}
+	template <detail::SameMembers<RGBA> T> constexpr RGBA(const T& other);
+	template <detail::SameMembers<RGBA> T> constexpr operator T() const;
+	friend constexpr bool operator==(const RGBA&, const RGBA&) = default;
+};
+/*! A color in a render. It never converts from or to an `RGBA`, which is straight. */
+struct Pixel {
+	float r{0}, g{0}, b{0}, a{0};
+	friend constexpr bool operator==(const Pixel&, const Pixel&) = default;
+};
 Pixel mix(const Pixel& from, const Pixel& to, double amount);
 
-struct Rate { std::int32_t numerator{24}, denominator{1}; double value() const; };
+/*! Both numbers are above 0. */
+struct Rate {
+	std::int32_t numerator{24}, denominator{1};
+	double value() const;
+	/*! By value: 30000/1000 is 30/1. */
+	friend bool operator==(Rate a, Rate b);
+};
 struct Time {
 	std::int64_t value{0};
+	/*! Ticks in a second, above 0. */
 	std::int32_t scale{1};
 	static Time ofFrame(std::int64_t frame, Rate rate);
 	/*! A place between two frames stays there. */
 	static Time ofFrames(double frames, Rate rate);
 	double seconds() const;
 	double frames(Rate rate) const;
-	/*! The frame that contains the time. */
+	/*! The number of the frame, by the rule below. Saved data may use it. */
 	std::int64_t frameIndex(Rate rate) const;
 	friend Time operator+(Time a, Time b);
 	friend Time operator-(Time a, Time b);
-	friend std::strong_ordering operator<=>(Time a, Time b);
+	/*! By value: 1/2 is 2/4. */
+	friend std::weak_ordering operator<=>(Time a, Time b);
 	friend bool operator==(Time a, Time b);
 };
 /*! The clip the effect is on. */
@@ -183,17 +226,32 @@ struct Clip {
 	Time at(double place) const;
 };
 
-enum class ErrorCode { None, Failed, Cancelled, Unsupported, InvalidValue, Format, NotFound, WrongHook, Memory };
+/*! The numbers never change. A later version can add some. */
+enum class ErrorCode : std::int32_t {
+	None = 0,
+	Failed = 1,
+	Cancelled = 2,
+	Unsupported = 3,
+	InvalidValue = 4,
+	UnreadableData = 5,  /*!< Saved bytes or a file that nothing can be made of. */
+	NotFound = 6,
+	WrongHook = 7,       /*!< A call that this hook does not allow. */
+	Memory = 8,
+};
 class [[nodiscard]] Error {
 public:
 	static Error none();
-	static Error make(ErrorCode code, std::string message);
+	static Error make(ErrorCode code, std::string message, std::string detail = {});
+	/*! From an error of the host library, so that a hook can return one. */
+	template <detail::ToolError T> Error(const T& error);
 	bool ok() const;
 	/*! True for an error. */
 	explicit operator bool() const;
 	ErrorCode code() const;
 	/*! For the user. */
 	const std::string& message() const;
+	/*! For the log. */
+	const std::string& detail() const;
 };
 
 /*! Little-endian, in the notation of GripTruck's `Formats.md`. */
@@ -201,28 +259,67 @@ class ByteWriter {
 public:
 	explicit ByteWriter(Bytes& out);
 	void u8(std::uint8_t v);
+	void u16(std::uint16_t v);
 	void u32(std::uint32_t v);
 	void i32(std::int32_t v);
+	/*! 64 bits, low half first. */
+	void u64(std::uint64_t v);
+	void i64(std::int64_t v);
 	void f32(float v);
 	void f64(double v);
 	void text(std::string_view v);
 	void bytes(std::span<const std::uint8_t> v);
 };
-/*! Each call answers false at the end of the data and leaves its argument alone. */
+/*! A read without enough data answers false and leaves its argument alone. Every read after it fails too. */
 class ByteReader {
 public:
 	explicit ByteReader(std::span<const std::uint8_t> in);
 	bool u8(std::uint8_t& v);
+	bool u16(std::uint16_t& v);
 	bool u32(std::uint32_t& v);
 	bool i32(std::int32_t& v);
+	bool u64(std::uint64_t& v);
+	bool i64(std::int64_t& v);
 	bool f32(float& v);
 	bool f64(double& v);
 	bool text(std::string& v);
 	bool bytes(Bytes& v);
+	/*! Everything was read, and no read failed. */
+	bool done() const;
 };
 ```
 
-These few types are OpenGrip's own and provisional. GripTruck's replace them when the two are agreed.
+These few types are OpenGrip's own and provisional. If the basic types move to GripTruck, it keeps these names, so effects do
+not change.
+
+### Time and frame numbers
+
+Records are saved under a frame's number, so the rule for it is part of the saved data. It is the same on every host:
+
+- **The adapter hands over an exact time** (`Time::ofFrame`) wherever it knows the frame. An effect does not see the rounded time
+  of a host there.
+- **`frameIndex` adds half a tick from a scale of 600 up**, then takes the frame that contains the time. Such a scale is a host's own
+  clock, and the host rounded the frame's time to its nearest tick. Below 600 the time counts as exact. This is FxGrip's rule.
+- **`frames` adds nothing.** It gives the exact place.
+
+The first 2000 frames at ten rates from 23.976 to 120, each time rounded to the nearest tick, gave these mistakes in a prototype:
+
+| Scale | Without the half tick, at the worst rate | With it, at all ten |
+| --- | --- | --- |
+| 600 | 995 | 0 |
+| 2400 | 980 | 0 |
+| 24000, 48000 | 800 | 0 |
+| 30000, 90000 | 750 | 0 |
+
+No rule is right for a time that a host rounded down, so an adapter for such a host has to find the frame in another way.
+
+Other rules for times:
+
+- Two times or rates compare by value, exactly. The prototype does it without a 128-bit number, which one of the compilers lacks.
+- `+` and `-` are exact and reduced where the scale fits 32 bits. Another result is rounded to the nearest tick of the finer scale.
+- A host time with more ticks in a second than 32 bits hold is reduced first and rounded last. Whole frames stay exact.
+- A host time that is invalid or without an end never reaches an effect. A render ends with an error, and `clip()` gives nothing.
+- A scale or a rate of 0 or below in the effect's own code is a mistake. It counts as 1, and the null host reports it.
 
 ## 4. The effect
 
@@ -446,6 +543,10 @@ concept Saved = std::default_initializable<T> && std::equality_comparable<T> && 
 
 - `decode` gets the version that wrote the data. Data from a newer version stays in the project untouched until the
   effect writes the entry.
+- `decode` has to read everything. False or bytes left over make the entry unreadable: a read gives `T{}`, and for a parameter its
+  default. The log says so, and the bytes stay in the project until the effect or the user writes the entry.
+- A member that is a `Point`, a `Time`, or another type of section 3 works in a defaulted `==`. `encode` writes its numbers one by
+  one.
 - A type with `static T interpolate(const T& a, const T& b, double t)` moves between keyframes. Another one keeps its value until
   the next keyframe.
 
@@ -590,16 +691,6 @@ public:
 	/*! Blended from the four pixels around a position. */
 	Pixel sample(Point position) const;
 	Pixel average() const;
-	/*! For a tool that reads an image, such as the object tracker. */
-	const tools::ImageView& view() const;
-};
-
-/*! Raw access to a frame on the GPU, for code that encodes its own work. */
-struct GpuFrame {
-	enum class Api { None, Metal, Cuda, OpenCL } api{Api::None};
-	void* device{nullptr};
-	void* queue{nullptr};
-	void* output{nullptr};
 };
 
 class Frame {
@@ -633,8 +724,6 @@ public:
 	/*! `to` gives the place of each corner of the input, from the lower left, counterclockwise. */
 	Error place(Input input, const std::array<Point, 4>& to, double opacity = 1) const;
 	Error dissolve(Input from, Input to, double amount) const;
-
-	GpuFrame gpu() const;
 };
 ```
 
@@ -661,8 +750,29 @@ struct KernelValue {
 	std::variant<bool, int, double, Point, Point3, RGB, RGBA, std::vector<double>> value;
 };
 
-/*! An image that `prepare` made at the size of the render, such as a text. */
-using Picture = std::shared_ptr<const tools::ImageBuffer>;
+/*! An image that the effect made: a text, a drawing, or a table for a kernel. A copy is cheap. */
+class Picture {
+public:
+	Picture() = default;
+	/*! `work` gives each pixel. Rows count up. */
+	static Picture make(int columns, int rows, const std::function<Pixel(int column, int row)>& work);
+	bool empty() const;
+	int columns() const;
+	int rows() const;
+};
+
+struct TextStyle {
+	std::string font;  /*!< The family. Empty is the system's font. */
+	double size{24};   /*!< In pixels of the picture. */
+	RGBA color{1, 1, 1, 1};
+	bool bold{false}, italic{false};
+};
+/*! Empty for an empty text, and where the system draws none. */
+Picture textPicture(std::string_view text, const TextStyle& style);
+/*! The gradient from left to right, 256 columns and one row. */
+Picture gradientPicture(const Gradient& gradient);
+/*! A table for a kernel: one row for each channel. */
+Picture curvesPicture(const Curves& curves, const std::vector<CurveChannel>& channels);
 
 struct KernelRun {
 	std::vector<KernelValue> values;
@@ -677,6 +787,8 @@ struct KernelRun {
 - The kernel contract is D-009. Kernels work with y up and get lengths and positions in the pixels of the render, where the
   metadata says `pixelUnits`.
 - A kernel reads and writes the color that `EffectDescriptor::alpha` states.
+- A picture holds color times alpha, as every `Pixel` does. A kernel gets it as `EffectDescriptor::alpha` states, so a table of
+  numbers keeps its alpha at 1.
 - A wrong or missing key is a mistake in the code. The null host runs each kernel's keys once and reports it.
 
 ### Linear light
@@ -874,25 +986,52 @@ public:
 
 ## 12. Tools
 
-OpenGrip has no curve, path, or text engine of its own. One header names the host library's:
+OpenGrip has no curve, path, or overlay engine of its own. One header names the types of the host library that is built
+against:
 
 ```cpp
 // opengrip/tools.hpp
+// Values of parameters
 using Path = tools::PathData;
 using Curves = tools::CurveSet;
 using CurveChannel = tools::CurveChannel;
 using Gradient = tools::GradientData;
 using Levels = tools::HistogramLevels;
+// Parts over the image
 using OverlayPart = tools::OverlayPart;
+using AngleDialPart = tools::AngleDialPart;
+using OverlayGeometry = tools::OverlayGeometry;
+using OverlayModifiers = tools::OverlayModifiers;
+// Views, and drawing for both
 using View = tools::ViewContent;
+using ViewMouse = tools::ViewMouse;
+using ViewMenuItem = tools::ViewMenuItem;
+using DrawKit = tools::DrawKit;
+using DrawColor = tools::OverlayColor;
+using DrawColorRole = tools::OverlayColorRole;
+using DrawTextAlign = tools::OverlayTextAlign;
+/*! The point in the functions of a part and a view. It converts to and from `Point`. */
+using CanvasPoint = tools::Point2D;
 ```
 
-- `opengrip::tools` is the namespace of the library that is built against. OfxGrip and AEGrip have these types under the
-  same names, and FxGrip's adapters carry copies.
-- An effect uses the names above, and `tools::` for a part such as `tools::textImage`.
-- When GripTruck has the types, this header changes and effects do not.
-- **The risk:** the copies may drift while each library becomes more specific. The comparison between hosts will
-  compile and render every example against each library, so a difference shows there first.
+- **The list is closed.** An effect uses these names and no others. `tools` is not open to effects, or every function of a host library
+  would be part of this API. A name joins the list with the first example that needs it.
+- Text, gradient tables, and curve tables are pictures of section 7, so an effect needs no image type of a library.
+- OfxGrip and AEGrip have all these types under the same names. FxGrip's adapters carry copies.
+- **A tool may move to GripTruck or stay in the host libraries.** Both work: only this header changes, and effects do not.
+- **The risk:** the copies may drift while each library becomes more specific. The comparison between hosts will compile and render
+  every example against each library, so a difference shows there first.
+
+**One byte form.** A project stays in its host, but a preset goes from host to host. Each value therefore has one form in a preset, on
+FxPlug too. The names are those of GripTruck's `Formats.md`.
+
+| Value | Form |
+| --- | --- |
+| Path | `OGPD` |
+| Curves | `OGCS` |
+| Gradient | `OGGR` |
+| Levels | `OGHL` |
+| Custom | `GFLT`, with `kVersion` as the version of the type |
 
 ## 13. The host, identity, and the build
 
@@ -1028,7 +1167,8 @@ The API was compared with the calls and hooks that the 54 examples use in their 
 The declarations and the examples of this document compile. So do six sketches that cover the most demanding effects: Follow,
 HistoGrid, Supervisor with the saved data of PathMaster and the upgrade of Product, Title, Grade with the parameter types of
 Paramarama, and Remote. Both ran through the compiler against the tool headers of OfxGrip `e73894a` and AEGrip `0ad30d1`.
-This shows that the names and types fit together. It does not show a picture.
+This shows that the names and types fit together. It does not show a picture. Follow's sketch measures without the object
+tracker, which comes later. Only Apple's compiler has read the code.
 
 | Part | Examples that need it beyond parameters and pixels |
 | --- | --- |
@@ -1065,7 +1205,7 @@ written with the examples that need them, in step 7.
 | Inference and generated clips | Soft Focus, Clouds, Light Leak |
 | Object tracker | Follow |
 | Licensing, About menu, debug menu | Product |
-| Presets and their browser | Grade |
+| Presets and their browser. AEGrip drops a preset's category, thumbnail, and preview today, and only FxGrip writes a toggle as a Boolean | Grade |
 | Companion channel | Remote |
 | Translated texts | FxSimpleColorCorrector |
 | Mask and mix, channel menu, shutter | Exposure, Trail |
@@ -1078,6 +1218,7 @@ written with the examples that need them, in step 7.
 | A group takes two numbers | One | The rule of section 5 gives the second |
 | `frame.at(kInput, place)` | `frame.image(kInput).at(place)`, and `forEachPixel(kInput, …)` | No search for the image at each pixel, and a visible point where a GPU frame is copied to memory |
 | `Place::line` counts down | `Place::row` counts up | One direction of y everywhere |
+| A text image of the host library | `Picture` and `textPicture` | No image type of a library in the API |
 | `effect.kernels`, `effect.analysis` | `effect.uses(part)` | One way to add a part, and the GPU paths follow from the builds |
 | `prepare` makes the text image | `keepLater` | The native OpenFX adapter asks `prepare` up to four times for a frame |
 | `post`, without an answer | `postChange`, which says what happened | A companion can tell its user |
@@ -1085,7 +1226,7 @@ written with the examples that need them, in step 7.
 | `setKeys` takes fractions of the clip | It takes times, and `Clip::at` gives them from a fraction | Keys at any time |
 | — | `refresh`, `upgrade`, `control`, `passThrough`, `StateEntry`, `PerEffect`, `LinearLight` | The examples of section 16 |
 
-The plan's sections 4.2 and 4.3 still name the hooks `created`, `restored`, and `ended` and the numbers up to 4999. They
+The plan's sections 4.2 and 4.3 still name the hooks `created`, `restored`, and `ended` and the numbers up to 4999, and section 4 names raw GPU access. They
 follow this document once it is accepted.
 
 ## 18. Open points
@@ -1108,5 +1249,9 @@ follow this document once it is accepted.
 - Hooks for an effect that is applied or removed. `Part` can offer them to a feature without a change of `Effect`.
 - The positions of other clips with the same effect, which FxSimpleColorCorrector reads in After Effects. It is a host
   extension.
+- Raw access to a frame on the GPU, which section 4 of the plan names. No example needs it. Its output is a texture on one host and a
+  buffer on another, so it first needs a stated size, row step, channel order, row direction, and alpha.
+- The raw memory of an image, for a tool that reads a whole image. It comes with the object tracker, and promises 32-bit float in the
+  order RGBA with the effect's alpha, row 0 at the bottom, and a row step that can be negative. The adapter converts another layout.
 - The C interface. The hooks take handles, plain values, and callbacks, so each has a form in C. `keep` becomes a pointer
   with a function that frees it, and `Saved` becomes two functions. It is written in step 8.
