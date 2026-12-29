@@ -1,7 +1,7 @@
 # The OpenGrip API
 
-Date: 2026-12-29. Status: **accepted by the developer on 2026-12-29.** The null host and the native OpenFX adapter are
-in work. The build function, the report, and the other adapters are not built yet. The text describes how they work once they are.
+Date: 2026-12-29. Status: **accepted by the developer on 2026-12-29.** The null host, the native OpenFX adapter, and its
+build function exist, except for the gaps in section 18. The report and the other adapters are not built yet. The text describes how they work once they are.
 
 This is the first half of step 3 in [the plan](Plan.md). It fixes the names, types, and rules of the C++ API that an effect
 is written against. It starts from the form that [the trial](Trial.md) proved in three mini hosts, and from what the 54
@@ -734,6 +734,8 @@ public:
 - `run`, `copy`, `over`, `place`, and `dissolve` work on the frame's own device.
 - `image` and `forEachPixel` read memory. On a frame that lives on the GPU the adapter copies it to memory and back. An effect
   that uses no kernel gets frames in memory where the host has them.
+- `place` samples between pixels. Where the image gets smaller, it averages up to 8 by 8 samples for each pixel, the same on
+  the CPU and the GPU.
 - An effect with a kernel is offered to a host for the GPU paths that every one of its kernels has a build for.
 
 ### Kernels
@@ -1236,12 +1238,32 @@ The plan's section 4 follows this document.
 
 | Question | Where |
 | --- | --- |
-| Where time 0 and the lower left corner lie for a trimmed clip, and for one smaller than the timeline | Resolve in step 3, Final Cut Pro in step 4 |
-| Whether Resolve asks `prepare` often enough that `keepLater` is not enough, and a cache is needed | Resolve in step 3 |
+| Where time 0 and the lower left corner lie for a trimmed clip, and for one smaller than the timeline | Final Cut Pro in step 4 |
 | Whether a change after the click works in FxPlug hosts as in the mini host | Final Cut Pro and Motion in step 4 |
 | Overlays and views in Premiere Pro | AEGrip's live phase |
-| Whether a host keeps a menu's position past the last entry when it saves the project. Final Cut Pro keeps it over a restart (Q-FCP-017) | Resolve in step 3, Motion in step 4, AEGrip's live phase |
+| Whether a host keeps a menu's position past the last entry when it saves the project. Final Cut Pro keeps it over a restart (Q-FCP-017), and Resolve's Fusion page turns a script's position past the end into the last entry | Resolve with two versions of an effect, Motion in step 4, AEGrip's live phase |
 | Adobe's straight color, row order, and rounding | AEGrip's live phase |
+
+**What Resolve 21.1.1 on the Mac showed:**
+
+- On the Edit page, time 0 is the first frame of the media, also when the clip is trimmed. `clip()` is the length of the media.
+  An effect that writes a fade over the clip therefore writes it over the untrimmed length.
+- On the Edit page, the image is the whole timeline frame, also for a smaller clip. On the Fusion page it is the input's own size.
+- A point's default is a fraction of the project, because the host places it. On a smaller image of the Fusion page, the middle of the
+  project is not the middle of the image.
+- The Edit and Fusion pages ask `prepare` about two to five times for each rendered frame. `keepLater` makes its object only for the
+  render, so no cache is needed.
+- On the Fusion page, the question what a clip covers never returns while a script changes a locked composition. Hooks outside a
+  render there take the area of the last render, and before the first render the project's.
+- `postChange` runs at once on the Fusion page, and with the user's next change on the Edit page.
+
+**Gaps of the OpenFX adapter:**
+
+- `image` and `forEachPixel` give an empty image on a frame that lives on the GPU, and the log says so. OfxGrip has no public way
+  to copy a GPU frame to memory. This only concerns an effect that also has a kernel, because every other effect gets its
+  frames in memory.
+- `Prepare::dependsOn` does nothing, because an OpenFX host has no way to take such a statement.
+- Views, windows, and the editors of curves, levels, and gradients are not written yet. Their values are saved and read.
 
 **Left out for now:**
 

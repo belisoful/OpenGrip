@@ -3,11 +3,16 @@
 // Writes over the image what the host says about the moment, for a look at a real host.
 #include <opengrip/opengrip.hpp>
 
+#include <atomic>
 #include <cstdio>
 
 using namespace opengrip;
 
 namespace {
+
+/*! How often the host asked and rendered, over all applied effects. */
+std::atomic<int> asked{0};
+std::atomic<int> drawn{0};
 
 class Moments final : public Effect {
 	void setup(EffectDescriptor& effect) override
@@ -39,13 +44,17 @@ class Moments final : public Effect {
 		const Rect part = prepare.requested();
 		const std::optional<Rect> input = prepare.areaOf(kInput);
 		char text[400];
-		std::snprintf(text, sizeof text, "frame %lld of %.2f at %.3f, %.0f x %.0f, input %.0f %.0f %.0f %.0f, scale %.3f %.3f, part %.0f %.0f %.0f %.0f, center %.0f %.0f, %s, level %.0f", static_cast<long long>(prepare.frameIndex()),
+		std::snprintf(text, sizeof text, "frame %lld of %.2f at %.3f, %.0f x %.0f, input %.0f %.0f %.0f %.0f, scale %.3f %.3f, part %.0f %.0f %.0f %.0f, center %.0f %.0f, %s, level %.0f, asked %d, drawn %d", static_cast<long long>(prepare.frameIndex()),
 		              prepare.clip() ? prepare.clip()->duration.frames(prepare.clip()->rate) : -1.0, prepare.clip() ? prepare.clip()->rate.value() : 0.0, size.width, size.height, input ? input->x1 : -1, input ? input->y1 : -1,
-		              input ? input->x2 : -1, input ? input->y2 : -1, prepare.scale().x, prepare.scale().y, part.x1, part.y1, part.x2, part.y2, center.x, center.y, prepare.value(menu_).c_str(), prepare.value(level_));
+		              input ? input->x2 : -1, input ? input->y2 : -1, prepare.scale().x, prepare.scale().y, part.x1, part.y1, part.x2, part.y2, center.x, center.y, prepare.value(menu_).c_str(), prepare.value(level_), ++asked, drawn.load());
 		prepare.keepLater<Picture>([line = std::string(text), pixels = size.width * prepare.scale().x / 80] { return textPicture(line, {.size = pixels}); });
 		return Error::none();
 	}
-	Error render(const Frame& frame) const override { return frame.over(kInput, frame.kept<Picture>(), {frame.size().width / 2, frame.size().height / 2}); }
+	Error render(const Frame& frame) const override
+	{
+		++drawn;
+		return frame.over(kInput, frame.kept<Picture>(), {frame.size().width / 2, frame.size().height / 2});
+	}
 
 	PointParam center_;
 	ChoiceParam menu_;

@@ -1,6 +1,6 @@
 # OpenGrip Plan
 
-Date: 2026-12-29. Status: the developer accepted section 10 on 2026-12-29. The trial of section 11 is done, and [Trial.md](Trial.md) has its results. The developer approved the first half of step 3, the API document, on the same day. The developer accepted [API.md](API.md) on 2026-12-29, and the OpenFX adapter is in work.
+Date: 2026-12-29. Status: the developer accepted section 10 on 2026-12-29. The trial of section 11 is done, and [Trial.md](Trial.md) has its results. The developer approved the first half of step 3, the API document, on the same day. The developer accepted [API.md](API.md) on 2026-12-29, and the OpenFX adapter passes the five examples in the mini host and in Resolve on the Mac.
 
 OpenGrip is the common plug-in API of the Grip family. An author writes one effect, and it runs in Final
 Cut Pro and Motion (through FxGrip), in Resolve, Nuke, Natron, and other OpenFX hosts (through OfxGrip),
@@ -606,7 +606,7 @@ answers to decisions 1 to 3.
 | 0 | This plan | — | The developer has answered section 10 |
 | 1 (done) | The comparison tool, the case format, and cases for five examples | Decision 4, or a yes to this step alone | The five originals give stored frames in their own mini hosts |
 | 2 (done) | The spike: a small OpenGrip header over the AEGrip-shaped API, which all three libraries already offer (AEGrip itself, OfxGrip's adapter, FxGrip's adapter). Examples: Vignette, Wipe, CircleUI, FxBrightnessAnalysis, Title | Decisions 1, 2, 4 | One source of each runs in all three mini hosts, and the plan's open points have answers |
-| 3 | The API document and the native OpenFX adapter | Step 2, and OfxGrip's settled API | The five examples pass in OfxGrip's mini host and in Resolve |
+| 3 (done on the Mac) | The API document and the native OpenFX adapter | Step 2, and OfxGrip's settled API | The five examples pass in OfxGrip's mini host and in Resolve |
 | 4 | The FxPlug adapter | Step 3, and FxGrip's settled API | They pass in the test host, Motion, and Final Cut Pro |
 | 5 | The Adobe adapter | Step 3, and AEGrip's settled API after its live phase | They pass in the mini host, and live while the subscription lasts |
 | 6 | Shim B and the adapter forms | Decision 1 | All 54 adapter forms build for every host |

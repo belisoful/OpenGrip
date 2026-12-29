@@ -113,9 +113,10 @@ float difference(const RenderResult& a, const RenderResult& b)
 	return most;
 }
 
-RenderResult render(Instance& instance, GpuApi gpu = GpuApi::None, Time time = 0)
+RenderResult render(Instance& instance, GpuApi gpu = GpuApi::None, Time time = 0, BitDepth depth = BitDepth::Float)
 {
 	RenderRequest request;
+	request.depth = depth;
 	request.time = time;
 	request.gpu = gpu;
 	request.tileSize = gpu == GpuApi::None ? 16 : 0;
@@ -158,6 +159,11 @@ void operations(const std::string& path)
 			continue;
 		}
 		CHECK(memory.tileCount > 1);
+		for (const auto& [depth, step] : {std::pair(BitDepth::Half, 1e-3f), std::pair(BitDepth::UInt16, 1e-4f), std::pair(BitDepth::UInt8, 5e-3f)}) {
+			const RenderResult rounded = render(*a, GpuApi::None, 0, depth);
+			CHECK(rounded.ok() && rounded.image.desc().depth == depth);
+			expect((name + " in another depth").c_str(), difference(memory, rounded), step);
+		}
 		// The kernels compute with the colors as they are, so their two kinds of alpha differ.
 		if (name != "spot" && name != "blur") {
 			expect((name + ", straight and premultiplied in memory,").c_str(), difference(memory, divided), 1e-4f);
@@ -240,6 +246,20 @@ void placed(const std::string& path)
 	CHECK(instance->overlayPenUp({40, 50}, 103) == kOfxStatOK);
 	CHECK(numericValue(*instance, "center", 103) == std::vector<double>({40, 50}));
 	CHECK(instance->editDepth() == 0);
+}
+
+/*! The Fusion page never answers what a clip covers while a script changes a locked composition. */
+void askedOnlyInRenders(const std::string& path)
+{
+	for (const bool fusion : {true, false}) {
+		Loaded loaded(path, "placed");
+		const std::unique_ptr<Instance> instance = loaded.instance({100, 80, 1, 24, 0, 9}, fusion ? "Fusion" : "");
+		instance->setInput("Source", picture({10, 20, 10 + kWidth, 20 + kHeight}, [](int, int) { return PixelF{}; }));
+		CHECK(render(*instance, GpuApi::None, 3).ok());
+		instance->setInput("Source", picture({30, 25, 30 + kWidth, 25 + kHeight}, [](int, int) { return PixelF{}; }));
+		CHECK(instance->instanceChanged("corner", 3) == kOfxStatOK);
+		CHECK(numericValue(*instance, "center", 3) == (fusion ? std::vector<double>({10, 20}) : std::vector<double>({30, 25})));
+	}
 }
 
 void changes(const std::string& path, const std::string& older)
@@ -334,6 +354,7 @@ int main(int argc, char** argv)
 	}
 	operations(argv[1]);
 	placed(argv[1]);
+	askedOnlyInRenders(argv[1]);
 	changes(argv[1], argv[2]);
 	light(argv[1]);
 	return check::result("adapter");

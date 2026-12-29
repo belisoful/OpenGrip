@@ -94,9 +94,15 @@ std::optional<grip::RectD> AppliedEffect::regionOf(ParameterId from, double host
 
 Stage AppliedEffect::stageAt(double hostTime) const
 {
+	// The Fusion page waits for a render to answer. None runs while a script changes a locked composition, so the question
+	// would never return.
+	const std::optional<grip::RectD> region = host().resolvePage() == grip::resolve::kPageFusion ? [&] {
+		const std::lock_guard lock(mutex_);
+		return renderedRegion_;
+	}() : regionOf(0, hostTime);
 	const std::string own = clipOf(0);
 	const grip::RenderInfo info = host().renderInfo({.time = hostTime}, context(), plugin_.hasOwnInput() ? std::vector{own} : std::vector<std::string>{});
-	return Stage::of(info, plugin_.hasOwnInput() ? info.clip(own) : nullptr, host().time().timeBounds(), regionOf(0, hostTime));
+	return Stage::of(info, plugin_.hasOwnInput() ? info.clip(own) : nullptr, host().time().timeBounds(), region);
 }
 
 // ---- saved data ---------------------------------------------------------------------------------------

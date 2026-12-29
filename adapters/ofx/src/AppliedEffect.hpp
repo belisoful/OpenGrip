@@ -47,6 +47,7 @@ public:
 	/*! The clip that shows for an image, or nothing without a connected one. */
 	std::optional<std::string> connectedClip(ParameterId from) const;
 	std::optional<grip::RectD> regionOf(ParameterId from, double hostTime) const;
+	/*! The stage outside a render. */
 	Stage stageAt(double hostTime) const;
 
 	// What an `Access` changes, on the main thread.
@@ -91,6 +92,8 @@ private:
 	const Plugin& plugin_;
 	std::unique_ptr<const Host> hostFacts_;
 	mutable std::mutex mutex_;
+	/*! What the effect's own input covered at the last render. */
+	std::optional<grip::RectD> renderedRegion_;
 	std::shared_ptr<const Saved> saved_{std::make_shared<Saved>()};
 	std::map<ParameterId, Look> looks_;
 	std::atomic<bool> showsError_{false};

@@ -24,9 +24,13 @@ class Placed final : public Effect {
 		center_ = params.point(1, "center", "Center");
 		fade_ = params.button(2, "fade", "Fade");
 		level_ = params.number(3, "level", "Level");
+		corner_ = params.button(4, "corner", "To the Corner");
 	}
 	Error changed(Change& change) const override
 	{
+		if (change.is(corner_)) {
+			return change.set(center_, Point{0, 0});
+		}
 		return change.is(fade_) && change.clip() ? change.setKeys(level_, {{change.clip()->at(0), 0}, {change.clip()->at(1), 9}}) : Error::none();
 	}
 	void overlay(Overlay& overlay) const override { overlay.add(std::make_unique<tools::PointHandlePart>(1, center_.id)); }
@@ -56,6 +60,7 @@ class Placed final : public Effect {
 	PointParam center_;
 	ButtonParam fade_;
 	NumberParam level_;
+	ButtonParam corner_;
 };
 
 }  // namespace

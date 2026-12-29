@@ -99,23 +99,26 @@ std::shared_ptr<const detail::RecordMap> SnapshotReader::records(const std::stri
 
 void AppliedEffect::buildSnapshot(grip::RenderSnapshotBuilder& builder)
 {
-	const Stage stage = [&] {
-		const grip::RenderInfo& info = builder.info();
-		return Stage::of(info, plugin_.hasOwnInput() ? info.clip(clipOf(0)) : nullptr, host().time().timeBounds(), regionOf(0, info.time));
-	}();
+	const std::optional<grip::RectD> region = regionOf(0, builder.info().time);
+	{
+		const std::lock_guard lock(mutex_);
+		renderedRegion_ = region;
+	}
+	const grip::RenderInfo& info = builder.info();
+	const Stage stage = Stage::of(info, plugin_.hasOwnInput() ? info.clip(clipOf(0)) : nullptr, host().time().timeBounds(), region);
 	builder.setExtra(kStageKey, stage.encode());
 	if (const LinearLight* linear = model().linearLight()) {
-		grip::RenderInfo info = builder.info();
+		grip::RenderInfo named = info;
 		// The rows of the menu: automatic, sRGB, Rec. 709, linear.
 		constexpr std::array<const char*, 4> kSpaces{"", "srgb_display", "rec1886_rec709_display", "lin_rec709_srgb"};
 		const int row = builder.snapshot().integer(linear->menu());
 		if (row > 0 && row < static_cast<int>(kSpaces.size())) {
-			info.colourspace = kSpaces[static_cast<std::size_t>(row)];
-		} else if (!grip::colorSpaceNamed(info.colourspace)) {
+			named.colourspace = kSpaces[static_cast<std::size_t>(row)];
+		} else if (!grip::colorSpaceNamed(named.colourspace)) {
 			// A host that names no space shows Rec. 709.
-			info.colourspace = kSpaces[2];
+			named.colourspace = kSpaces[2];
 		}
-		builder.setInfo(std::move(info));
+		builder.setInfo(std::move(named));
 	}
 }
 
