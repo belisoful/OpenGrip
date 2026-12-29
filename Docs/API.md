@@ -732,8 +732,8 @@ public:
 `std::function` stands here for a template, so that a pixel costs no indirect call.
 
 - `run`, `copy`, `over`, `place`, and `dissolve` work on the frame's own device.
-- `image` and `forEachPixel` read memory. On a frame that lives on the GPU the adapter copies it to memory and back. An effect
-  that uses no kernel gets frames in memory where the host has them.
+- `image` and `forEachPixel` read memory. On a frame that lives on the GPU the adapter copies it to memory and back, except on OpenFX
+  (section 18). An effect that uses no kernel gets frames in memory where the host has them.
 - `place` samples between pixels. Where the image gets smaller, it averages up to 8 by 8 samples for each pixel, the same on
   the CPU and the GPU.
 - An effect with a kernel is offered to a host for the GPU paths that every one of its kernels has a build for.
@@ -1261,9 +1261,10 @@ The plan's section 4 follows this document.
 
 **Gaps of the OpenFX adapter:**
 
-- `image` and `forEachPixel` give an empty image on a frame that lives on the GPU, and the log says so. OfxGrip has no public way
-  to copy a GPU frame to memory. This only concerns an effect that also has a kernel, because every other effect gets its
-  frames in memory.
+- On a frame that lives on the GPU, `image` gives an empty image with a line in the log, and `forEachPixel` ends with an error.
+  OfxGrip offers no copy to memory, because OpenFX asks a GPU render to return without waiting for the queue, and a copy has to
+  wait. This stays so. It only concerns an effect that also has a kernel, because every other effect gets its frames in memory. An
+  effect that reads pixels in every host has no kernel.
 - `Prepare::dependsOn` does nothing, because an OpenFX host has no way to take such a statement.
 - Views, windows, and the editors of curves, levels, and gradients are not written yet. Their values are saved and read.
 
