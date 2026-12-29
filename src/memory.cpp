@@ -2,9 +2,11 @@
 // Copyright © 2026 Belisoful
 #include <opengrip/detail/memory.hpp>
 
+#include <ofxgrip/core/KernelLayout.hpp>
 #include <ofxgrip/core/KernelMetadata.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <set>
 
 namespace opengrip {
@@ -135,6 +137,23 @@ Error MemoryDevice::over(Input input, const Picture& picture, Point center) cons
 	});
 }
 
+/*! The samples along one side of a pixel, so that a smaller image keeps soft edges. The host libraries' stages count them
+    in the same way. */
+static int samplesOf(const Projection& back, const std::array<Point, 4>& to, Point scale, Point sourceScale)
+{
+	double step = 1;
+	for (const Point corner : to) {
+		const std::optional<Point> here = back.apply(corner);
+		for (const Point next : {Point{corner.x + 1 / scale.x, corner.y}, Point{corner.x, corner.y + 1 / scale.y}}) {
+			const std::optional<Point> there = back.apply(next);
+			if (here && there) {
+				step = std::max(step, std::hypot((there->x - here->x) * sourceScale.x, (there->y - here->y) * sourceScale.y));
+			}
+		}
+	}
+	return static_cast<int>(std::ceil(std::min(step, 8.0) - 1e-6));
+}
+
 Error MemoryDevice::place(Input input, const std::array<Point, 4>& to, double opacity) const
 {
 	const Image source = image(input);
@@ -155,9 +174,19 @@ Error MemoryDevice::place(Input input, const std::array<Point, 4>& to, double op
 		const Pixel* first = pixels->data();
 		blended = Image(std::make_shared<const ImageData>(ImageData{data.grid, data.cells, first, data.cells.columns(), std::move(pixels)}));
 	}
+	const int samples = samplesOf(*back, to, grid().scale, source.data()->grid.scale);
+	const float share = static_cast<float>(opacity / (samples * samples));
 	return premultiplied([&](const Place& at) {
-		const std::optional<Point> from = back->apply({at.x, at.y});
-		return from ? mix(Pixel{}, blended.sample(*from), opacity) : Pixel{};
+		Pixel sum;
+		for (int i = 0; i < samples * samples; ++i) {
+			const double x = (i % samples + 0.5) / samples - 0.5;
+			const double y = (i / samples + 0.5) / samples - 0.5;
+			if (const std::optional<Point> from = back->apply({at.x + x / grid().scale.x, at.y + y / grid().scale.y})) {
+				const Pixel one = blended.sample(*from);
+				sum = {sum.r + one.r, sum.g + one.g, sum.b + one.b, sum.a + one.a};
+			}
+		}
+		return Pixel{sum.r * share, sum.g * share, sum.b * share, sum.a * share};
 	});
 }
 
@@ -204,8 +233,15 @@ std::vector<std::string> kernelMistakes(const Kernel& kernel, const KernelRun& r
 	for (const auto& [key, picture] : run.pictures) {
 		use(key, true);
 	}
+	// The metadata can describe a control whose value only the effect reads. The layout has what the kernel reads.
+	tools::KernelLayout layout;
+	if (const Error error = tools::KernelLayout::parse({reinterpret_cast<const char*>(embedded.cppLayout), embedded.cppLayoutLength}, layout)) {
+		mistakes.push_back(name + " has a layout that cannot be read: " + error.detail());
+		return mistakes;
+	}
 	for (const tools::KernelBinding& binding : metadata.bindings) {
-		if (!given.contains(binding.key)) {
+		const bool read = layout.memberNamed(binding.key) != nullptr || layout.textureNamed(binding.key) != nullptr || layout.constantNamed(binding.key) != nullptr;
+		if (read && !given.contains(binding.key)) {
 			mistakes.push_back(name + " is not given the key \"" + binding.key + "\".");
 		}
 	}
