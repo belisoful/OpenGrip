@@ -11,6 +11,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <limits>
 #include <iostream>
 #include <thread>
 
@@ -256,6 +257,7 @@ void askedOnlyInRenders(const std::string& path)
 		const std::unique_ptr<Instance> instance = loaded.instance({100, 80, 1, 24, 0, 9}, fusion ? "Fusion" : "");
 		instance->setInput("Source", picture({10, 20, 10 + kWidth, 20 + kHeight}, [](int, int) { return PixelF{}; }));
 		CHECK(render(*instance, GpuApi::None, 3).ok());
+		CHECK(!render(*instance, GpuApi::None, std::numeric_limits<double>::quiet_NaN()).ok());
 		instance->setInput("Source", picture({30, 25, 30 + kWidth, 25 + kHeight}, [](int, int) { return PixelF{}; }));
 		CHECK(instance->instanceChanged("corner", 3) == kOfxStatOK);
 		CHECK(numericValue(*instance, "center", 3) == (fusion ? std::vector<double>({10, 20}) : std::vector<double>({30, 25})));
@@ -311,6 +313,15 @@ void changes(const std::string& path, const std::string& older)
 		CHECK(one->instanceChanged("gain") == kOfxStatOK);
 		CHECK(std::abs(numericValue(*one, "posted")[0] - 0.75) < 1e-9);
 		CHECK(numericValue(*two, "posted")[0] == 0);
+
+		// A posted change that runs keeps neither the user nor another posted change waiting.
+		if (!resolve) {
+			CHECK(one->instanceChanged("hold") == kOfxStatOK);
+			std::this_thread::sleep_for(std::chrono::milliseconds(150));
+			CHECK(one->instanceChanged("gain") == kOfxStatOK);
+			std::this_thread::sleep_for(std::chrono::milliseconds(150));
+			CHECK(std::abs(numericValue(*one, "posted")[0] - 0.625) < 1e-9);
+		}
 	}
 }
 

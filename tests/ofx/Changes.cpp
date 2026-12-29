@@ -4,6 +4,7 @@
 // With OPENGRIP_TEST_OLDER the file is the release before.
 #include <opengrip/opengrip.hpp>
 
+#include <atomic>
 #include <chrono>
 #include <thread>
 
@@ -39,6 +40,7 @@ class Changes final : public Effect {
 		posted_ = params.number(4, "posted", "Posted");
 		tint_ = params.curves(5, "curves", "Curves", {{.key = "tone", .label = "Tone"}});
 		custom_ = params.custom<Tally>(6, "custom", "Custom");
+		hold_ = params.button(8, "hold", "Hold");
 #ifndef OPENGRIP_TEST_OLDER
 		added_ = params.number(7, "added", "Added").defaultValue(0.75).valueInOldProjects(0.25);
 #endif
@@ -66,7 +68,29 @@ class Changes final : public Effect {
 				postChange(id, [posted](Writer& writer) { return writer.set(posted, 0.75); });
 			}).detach();
 		}
+		if (change.is(hold_)) {
+			hold(change.effectId());
+		} else {
+			userChanged_ = true;
+		}
 		return Error::none();
+	}
+	/*! One posted change waits for the user's next one, and another is posted meanwhile. */
+	void hold(const EffectId& id) const
+	{
+		userChanged_ = false;
+		std::thread([this, id] {
+			postChange(id, [this](Writer& writer) {
+				for (int i = 0; i < 200 && !userChanged_; ++i) {
+					std::this_thread::sleep_for(std::chrono::milliseconds(10));
+				}
+				return writer.set(posted_, userChanged_ ? 0.5 : -1);
+			});
+		}).detach();
+		std::thread([this, id] {
+			std::this_thread::sleep_for(std::chrono::milliseconds(50));
+			postChange(id, [this](Writer& writer) { return writer.set(posted_, writer.value(posted_) + 0.125); });
+		}).detach();
 	}
 	void refresh(Panel& panel) const override { panel.show(posted_, panel.value(gain_) > 0); }
 	Error render(const Frame& frame) const override
@@ -78,7 +102,8 @@ class Changes final : public Effect {
 	StateEntry<Tally> tally_{"tally"};
 	PerEffect<int> own_{[] { return std::make_shared<int>(0); }};
 	NumberParam gain_, posted_, added_;
-	ButtonParam click_, later_;
+	ButtonParam click_, later_, hold_;
+	mutable std::atomic<bool> userChanged_{false};
 	CurvesParam tint_;
 	CustomParam<Tally> custom_;
 };

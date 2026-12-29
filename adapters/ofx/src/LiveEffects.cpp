@@ -18,32 +18,37 @@ LiveEffects& LiveEffects::shared()
 void LiveEffects::add(AppliedEffect& effect, const EffectId& id)
 {
 	const std::lock_guard lock(mutex_);
-	live_[id].push_back({&effect, std::make_shared<std::recursive_mutex>()});
+	live_[id].push_back({&effect, std::make_shared<Turn>()});
 }
 
 bool LiveEffects::remove(AppliedEffect& effect, const EffectId& id)
 {
-	std::shared_ptr<std::recursive_mutex> use;
-	bool last = false;
-	{
-		const std::lock_guard lock(mutex_);
-		const auto found = live_.find(id);
-		if (found == live_.end()) {
-			return false;
-		}
-		const auto entry = std::find_if(found->second.begin(), found->second.end(), [&](const Entry& e) { return e.effect == &effect; });
-		if (entry == found->second.end()) {
-			return false;
-		}
-		use = entry->use;
-		found->second.erase(entry);
-		if (found->second.empty()) {
-			live_.erase(found);
-			waiting_.erase(id);
-			last = true;
+	// They outlive the lock, because an author's captured objects end with them.
+	std::vector<detail::PostedChange> waiting;
+	std::deque<detail::PostedChange> next;
+	std::unique_lock lock(mutex_);
+	const auto found = live_.find(id);
+	if (found == live_.end()) {
+		return false;
+	}
+	const auto entry = std::find_if(found->second.begin(), found->second.end(), [&](const Entry& e) { return e.effect == &effect; });
+	if (entry == found->second.end()) {
+		return false;
+	}
+	const std::shared_ptr<Turn> turn = entry->turn;
+	found->second.erase(entry);
+	const bool last = found->second.empty();
+	if (last) {
+		live_.erase(found);
+		if (const auto left = waiting_.find(id); left != waiting_.end()) {
+			waiting = std::move(left->second);
+			waiting_.erase(left);
 		}
 	}
-	const std::lock_guard ended(*use);
+	turn->removed = true;
+	next.swap(turn->next);
+	// A change can remove its own effect, and then its thread must not wait for itself.
+	ended_.wait(lock, [&] { return !turn->runner || *turn->runner == std::this_thread::get_id(); });
 	return last;
 }
 
@@ -67,23 +72,40 @@ void LiveEffects::rename(AppliedEffect& effect, const EffectId& from, const Effe
 
 Posted LiveEffects::post(const EffectId& id, detail::PostedChange change)
 {
-	Entry entry;
-	std::unique_lock<std::recursive_mutex> use;
-	{
-		const std::lock_guard lock(mutex_);
-		const auto found = live_.find(id);
-		if (found == live_.end() || found->second.empty()) {
-			return Posted::Gone;
-		}
-		entry = found->second.front();
-		if (!entry.effect->writesAnyTime()) {
-			waiting_[id].push_back(std::move(change));
-			return Posted::Waiting;
-		}
-		// Taken under both locks, so `remove` cannot come between.
-		use = std::unique_lock(*entry.use);
+	const std::thread::id self = std::this_thread::get_id();
+	std::unique_lock lock(mutex_);
+	const auto found = live_.find(id);
+	if (found == live_.end() || found->second.empty()) {
+		return Posted::Gone;
 	}
-	entry.effect->run(change);
+	const Entry entry = found->second.front();
+	if (!entry.effect->writesAnyTime()) {
+		waiting_[id].push_back(std::move(change));
+		return Posted::Waiting;
+	}
+	Turn& turn = *entry.turn;
+	if (turn.runner == self) {
+		// A change that posts another one.
+		lock.unlock();
+		entry.effect->run(change);
+		return Posted::Ran;
+	}
+	turn.next.push_back(std::move(change));
+	if (turn.runner) {
+		return Posted::Ran;
+	}
+	turn.runner = self;
+	while (!turn.removed && !turn.next.empty()) {
+		detail::PostedChange one = std::move(turn.next.front());
+		turn.next.pop_front();
+		lock.unlock();
+		// Nothing may leave the loop, or `remove` would wait for ever.
+		static_cast<void>(detail::guarded([&] { return entry.effect->run(one), Error::none(); }));
+		one = nullptr;
+		lock.lock();
+	}
+	turn.runner.reset();
+	ended_.notify_all();
 	return Posted::Ran;
 }
 

@@ -879,6 +879,8 @@ Posted postChange(const EffectId& effect, std::function<Error(Writer&)> change);
   next change. OpenFX runs it at once only in a host that saves such a write, draws it again, and undoes it. Resolve's
   Edit and Color pages do not (Q-RESOLVE-047), so it waits there. An author must keep a result in a place of its own
   until the function ran.
+- **Two threads.** While a change runs, another thread's `postChange` gives `Ran` and returns. That change runs right after the first
+  one, so neither thread waits for the other. It is lost if the effect goes away first.
 - `Capability::WritesAnyTime` tells the two apart before the call.
 
 ## 9. Saved data and objects

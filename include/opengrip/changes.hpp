@@ -121,7 +121,7 @@ private:
 };
 
 enum class Posted {
-	Ran,
+	Ran,      /*!< Or it runs right after the change that another thread runs now. */
 	Waiting,  /*!< Until the user's next change of the effect. It is lost when the project closes first. */
 	Gone,     /*!< The effect no longer exists. A host that does not tell gives `Waiting`. */
 };

@@ -143,21 +143,22 @@ void AppliedEffect::restore()
 		Bytes bytes;
 		return state.load(key, bytes).ok() ? std::optional<Bytes>(std::move(bytes)) : std::nullopt;
 	};
-	setSaved([&](Saved& saved) {
-		if (const std::optional<Bytes> id = load(kIdKey)) {
-			saved.id.assign(id->begin(), id->end());
+	// The host is asked first, because `setSaved` holds a lock.
+	Saved found;
+	if (const std::optional<Bytes> id = load(kIdKey)) {
+		found.id.assign(id->begin(), id->end());
+	}
+	for (const detail::StateEntryBase* entry : model().entries()) {
+		if (std::optional<Bytes> data = load(detail::stateKey(entry->key()))) {
+			found.entries[detail::stateKey(entry->key())] = *std::move(data);
 		}
-		for (const detail::StateEntryBase* entry : model().entries()) {
-			if (std::optional<Bytes> data = load(detail::stateKey(entry->key()))) {
-				saved.entries[detail::stateKey(entry->key())] = *std::move(data);
-			}
+	}
+	for (const Analysis* analysis : model().analyses()) {
+		if (const std::optional<Bytes> data = load(detail::recordsKey(analysis->key()))) {
+			found.records[analysis->key()] = detail::decodeRecords(*data);
 		}
-		for (const Analysis* analysis : model().analyses()) {
-			if (const std::optional<Bytes> data = load(detail::recordsKey(analysis->key()))) {
-				saved.records[analysis->key()] = detail::decodeRecords(*data);
-			}
-		}
-	});
+	}
+	setSaved([&](Saved& saved) { saved = std::move(found); });
 	if (saved()->id.empty()) {
 		const EffectId id = grip::makeUuid();
 		static_cast<void>(state.store(kIdKey, Bytes(id.begin(), id.end())));
@@ -265,9 +266,14 @@ void AppliedEffect::destroyed() noexcept
 
 void AppliedEffect::setLook(const ParamSpec& spec, std::optional<bool> shown, std::optional<bool> enabled)
 {
-	const auto known = looks_.try_emplace(spec.id, Look{!spec.hidden, true}).first;
-	Look& look = known->second;
-	look = {shown.value_or(look.shown), enabled.value_or(look.enabled)};
+	Look look;
+	{
+		// A posted change can come from another thread.
+		const std::lock_guard lock(mutex_);
+		Look& known = looks_.try_emplace(spec.id, Look{!spec.hidden, true}).first->second;
+		known = {shown.value_or(known.shown), enabled.value_or(known.enabled)};
+		look = known;
+	}
 	const grip::ParamHandle handle = params().handle(spec.key);
 	// The value of an editor's parameter is never shown, and an image is a clip.
 	if (!handle || hasEditor(spec)) {

@@ -8,6 +8,7 @@
 #include <ofxgrip/ofx/effect/ClipInstance.hpp>
 
 #include <algorithm>
+#include <cmath>
 
 namespace opengrip {
 inline namespace v0 {
@@ -129,6 +130,10 @@ Query::Query(const AppliedEffect& effect, const grip::RenderSnapshot& snapshot, 
 }()), reader_(effect, snapshot, stage_)
 {
 	const grip::RenderInfo& info = snapshot.info();
+	if (!std::isfinite(info.time)) {
+		error_ = Error::make(ErrorCode::InvalidValue, "The effect cannot render.", "The host asked for a frame without a valid time.");
+		return;
+	}
 	context_.params = &effect.model().params();
 	context_.reader = &reader_;
 	context_.moment = momentAt(effect, stage_, info.time, reader_.all().id);
