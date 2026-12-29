@@ -95,9 +95,12 @@ do that first. FxGrip itself still comes from its Xcode project.
    Rounding to a frame changed the fade by 0.3 percent. OpenGrip does not round.
 3. **OfxGrip's mini host states a partial window as the whole image.** `RenderRequest::window` sets the region of
    definition to the window (`minihost/MiniHost.cpp:2248` at `fede742`), and an effect that depends on the position then draws
-   another picture. `tileSize` states it correctly. The trial uses `tileSize`.
-4. **FxGrip's framework carries a copy of BEFoundation with missing files**, and its signature does not verify. An app must
-   embed its own copy and remove that one.
+   another picture. `tileSize` states it correctly, and the trial uses it. OfxGrip reports a fix that is not pushed yet. The
+   trial keeps `tileSize` until its pin moves to a commit with the fix.
+4. **An unsigned build of FxGrip holds a BEFoundation whose signature does not verify.** This is no fault of FxGrip. Its project
+   removes the headers of the embedded copy and then signs it again, and `Trial/build-fxgrip.sh` turns signing off with
+   `CODE_SIGNING_ALLOWED=NO`. The trial's app replaces that copy. A build with signing on, or signing BEFoundation first
+   and then FxGrip, makes this unnecessary.
 
 ## Running it
 

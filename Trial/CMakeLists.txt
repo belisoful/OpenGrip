@@ -106,7 +106,7 @@ elseif(TRIAL_HOST STREQUAL "FXPLUG")
     COMMAND plutil -insert CFBundlePackageType -string APPL "${APP}/Info.plist"
     COMMAND plutil -insert CFBundleVersion -string 1 "${APP}/Info.plist"
     COMMAND ditto "${BUILT}/FxGrip.framework" "${PLUGIN}/Frameworks/FxGrip.framework"
-    # FxGrip carries a copy without the files its seal names. The plug-in has one of its own.
+    # build-fxgrip.sh turns signing off, so FxGrip's copy lost its headers and was not signed again. The plug-in has its own.
     COMMAND "${CMAKE_COMMAND}" -E rm -rf "${PLUGIN}/Frameworks/FxGrip.framework/Versions/A/Frameworks" "${PLUGIN}/Frameworks/FxGrip.framework/Frameworks"
     COMMAND ditto "${FX}/Frameworks/BEFoundation.framework" "${PLUGIN}/Frameworks/BEFoundation.framework"
     COMMAND ditto /Library/Developer/Frameworks/FxPlug.framework "${PLUGIN}/Frameworks/FxPlug.framework"
