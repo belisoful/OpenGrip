@@ -56,7 +56,7 @@ concept LikeRect = std::is_aggregate_v<T> && HasEdges<T>;
 struct Point {
 	double x{0}, y{0};
 	constexpr Point() = default;
-	constexpr Point(double x, double y) : x(x), y(y) {}
+	constexpr Point(double xIn, double yIn) : x(xIn), y(yIn) {}
 	template <detail::LikePoint T>
 	constexpr Point(const T& other) : x(other.x), y(other.y) {}  // NOLINT(google-explicit-constructor)
 	template <detail::LikePoint T>
@@ -67,7 +67,7 @@ struct Point {
 struct Point3 {
 	double x{0}, y{0}, z{0};
 	constexpr Point3() = default;
-	constexpr Point3(double x, double y, double z) : x(x), y(y), z(z) {}
+	constexpr Point3(double xIn, double yIn, double zIn) : x(xIn), y(yIn), z(zIn) {}
 	template <detail::LikePoint3 T>
 	constexpr Point3(const T& other) : x(other.x), y(other.y), z(other.z) {}  // NOLINT(google-explicit-constructor)
 	template <detail::LikePoint3 T>
@@ -84,7 +84,7 @@ struct Size {
 struct Rect {
 	double x1{0}, y1{0}, x2{0}, y2{0};
 	constexpr Rect() = default;
-	constexpr Rect(double x1, double y1, double x2, double y2) : x1(x1), y1(y1), x2(x2), y2(y2) {}
+	constexpr Rect(double x1In, double y1In, double x2In, double y2In) : x1(x1In), y1(y1In), x2(x2In), y2(y2In) {}
 	template <detail::LikeRect T>
 	constexpr Rect(const T& other) : x1(other.x1), y1(other.y1), x2(other.x2), y2(other.y2) {}  // NOLINT(google-explicit-constructor)
 	template <detail::LikeRect T>
@@ -116,7 +116,7 @@ struct Rect {
 struct RGB {
 	double r{0}, g{0}, b{0};
 	constexpr RGB() = default;
-	constexpr RGB(double r, double g, double b) : r(r), g(g), b(b) {}
+	constexpr RGB(double rIn, double gIn, double bIn) : r(rIn), g(gIn), b(bIn) {}
 	template <detail::LikeRGB T>
 	constexpr RGB(const T& other) : r(other.r), g(other.g), b(other.b) {}  // NOLINT(google-explicit-constructor)
 	template <detail::LikeRGB T>
@@ -127,7 +127,7 @@ struct RGB {
 struct RGBA {
 	double r{0}, g{0}, b{0}, a{1};
 	constexpr RGBA() = default;
-	constexpr RGBA(double r, double g, double b, double a = 1) : r(r), g(g), b(b), a(a) {}
+	constexpr RGBA(double rIn, double gIn, double bIn, double aIn = 1) : r(rIn), g(gIn), b(bIn), a(aIn) {}
 	template <detail::LikeRGBA T>
 	constexpr RGBA(const T& other) : r(other.r), g(other.g), b(other.b), a(other.a) {}  // NOLINT(google-explicit-constructor)
 	template <detail::LikeRGBA T>

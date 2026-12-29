@@ -23,7 +23,7 @@ namespace opengrip {
 inline namespace v0 {
 
 using ParameterId = std::uint32_t;
-enum class ParamKind { Number, Percent, Integer, Angle, Toggle, Choice, Color, ColorAlpha, Point, Point3, Text, Font, Path, Curves, Gradient, Levels, Custom, Image, Button, View, Group };
+enum class ParamKind { Number, Percent, Integer, Angle, Toggle, Choice, Color, ColorAlpha, Point, Point3, Text, Font, PathValue, CurvesValue, GradientValue, LevelsValue, Custom, Image, Button, ViewRow, Group };
 
 /*! A declared parameter. `Value` is what a read gives. */
 template <typename V, ParamKind K>
@@ -44,15 +44,15 @@ using PointParam = Param<Point, ParamKind::Point>;
 using Point3Param = Param<Point3, ParamKind::Point3>;
 using TextParam = Param<std::string, ParamKind::Text>;
 using FontParam = Param<std::string, ParamKind::Font>;      /*!< The family's name. Empty is the system's font. */
-using PathParam = Param<Path, ParamKind::Path>;
-using CurvesParam = Param<Curves, ParamKind::Curves>;
-using GradientParam = Param<Gradient, ParamKind::Gradient>;
-using LevelsParam = Param<Levels, ParamKind::Levels>;
+using PathParam = Param<Path, ParamKind::PathValue>;
+using CurvesParam = Param<Curves, ParamKind::CurvesValue>;
+using GradientParam = Param<Gradient, ParamKind::GradientValue>;
+using LevelsParam = Param<Levels, ParamKind::LevelsValue>;
 template <Saved T>
 using CustomParam = Param<T, ParamKind::Custom>;
 using ImageParam = Param<void, ParamKind::Image>;
 using ButtonParam = Param<void, ParamKind::Button>;
-using ViewParam = Param<void, ParamKind::View>;             /*!< A row that shows a view and holds no value. */
+using ViewParam = Param<void, ParamKind::ViewRow>;             /*!< A row that shows a view and holds no value. */
 using GroupParam = Param<void, ParamKind::Group>;
 
 struct ChoiceEntry {

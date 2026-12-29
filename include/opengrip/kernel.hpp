@@ -71,7 +71,7 @@ private:
 };
 
 struct TextStyle {
-	std::string font;  /*!< The family. Empty is the system's font. */
+	std::string font{};  /*!< The family. Empty is the system's font. */
 	double size{24};   /*!< In pixels of the picture. */
 	RGBA color{1, 1, 1, 1};
 	bool bold{false}, italic{false};

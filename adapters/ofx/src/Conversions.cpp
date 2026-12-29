@@ -113,12 +113,12 @@ std::optional<Stage> Stage::decode(std::span<const std::uint8_t> bytes)
 
 bool hasEditor(const ParamSpec& spec)
 {
-	return spec.kind == ParamKind::Curves || spec.kind == ParamKind::Gradient || spec.kind == ParamKind::Levels || spec.kind == ParamKind::Custom;
+	return spec.kind == ParamKind::CurvesValue || spec.kind == ParamKind::GradientValue || spec.kind == ParamKind::LevelsValue || spec.kind == ParamKind::Custom;
 }
 
 bool hasValue(const ParamSpec& spec)
 {
-	return spec.kind != ParamKind::Image && spec.kind != ParamKind::Button && spec.kind != ParamKind::View && spec.kind != ParamKind::Group;
+	return spec.kind != ParamKind::Image && spec.kind != ParamKind::Button && spec.kind != ParamKind::ViewRow && spec.kind != ParamKind::Group;
 }
 
 Stored toStored(const ParamSpec& spec, const grip::Value& value, const Stage& stage)
@@ -155,11 +155,11 @@ Stored toStored(const ParamSpec& spec, const grip::Value& value, const Stage& st
 	case ParamKind::Text:
 	case ParamKind::Font:
 		return value.toText();
-	case ParamKind::Path:
+	case ParamKind::PathValue:
 		return grip::detail::paramValueAs<grip::PathData>(value, {}).translated({-stage.origin.x, -stage.origin.y}).encode();
-	case ParamKind::Curves:
-	case ParamKind::Gradient:
-	case ParamKind::Levels:
+	case ParamKind::CurvesValue:
+	case ParamKind::GradientValue:
+	case ParamKind::LevelsValue:
 	case ParamKind::Custom: {
 		Bytes bytes;
 		// Damaged text gives bytes that no type reads, so the default stands in and the log says so.
@@ -173,7 +173,7 @@ Stored toStored(const ParamSpec& spec, const grip::Value& value, const Stage& st
 grip::Value fromStored(const ParamSpec& spec, const Stored& value, const Stage& stage)
 {
 	if (const Bytes* bytes = std::get_if<Bytes>(&value)) {
-		if (spec.kind != ParamKind::Path) {
+		if (spec.kind != ParamKind::PathValue) {
 			return grip::Value(grip::base64Encode(*bytes));
 		}
 		grip::PathData path;
@@ -288,17 +288,17 @@ void declareParameter(grip::ContextDescriptor& context, const ParamSpec& spec, c
 	case ParamKind::Font:
 		finish(params.addString(spec.key).defaultValue(start.toText()), spec, table);
 		break;
-	case ParamKind::Path:
+	case ParamKind::PathValue:
 		finish(params.addPath(spec.key).defaultValue(grip::detail::paramValueAs<grip::PathData>(start, {})), spec, table);
 		break;
-	case ParamKind::Curves:
-	case ParamKind::Gradient:
-	case ParamKind::Levels:
+	case ParamKind::CurvesValue:
+	case ParamKind::GradientValue:
+	case ParamKind::LevelsValue:
 	case ParamKind::Custom:
 		finish(params.addCustom(spec.key).defaultValue(start.toText()), spec, table, true);
 		break;
 	case ParamKind::Button:
-	case ParamKind::View:
+	case ParamKind::ViewRow:
 		finish(params.addPushButton(spec.key), spec, table);
 		break;
 	case ParamKind::Group:

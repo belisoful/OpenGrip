@@ -25,7 +25,7 @@ namespace detail {
 
 /*! The pixels of a render. `start` is the position of the lower left corner of the pixel (0, 0). */
 struct Grid {
-	Point start;
+	Point start{};
 	Point scale{1, 1};
 	Place place(int column, int row) const { return {start.x + (column + 0.5) / scale.x, start.y + (row + 0.5) / scale.y, column, row}; }
 	double column(double x) const { return (x - start.x) * scale.x; }
@@ -47,8 +47,8 @@ Cells covering(const Grid& grid, const Rect& area);
 Rect areaOf(const Grid& grid, const Cells& cells);
 
 struct ImageData {
-	Grid grid;
-	Cells cells;
+	Grid grid{};
+	Cells cells{};
 	/*! The pixel at the left of the lowest row, in the color of `EffectDescriptor::alpha`. */
 	const Pixel* pixels{nullptr};
 	/*! From a row to the one above, in pixels. */

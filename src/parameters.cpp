@@ -189,7 +189,7 @@ ParamBuilder<ChoiceParam> Parameters::choice(ParameterId id, std::string key, st
 
 ParamBuilder<CurvesParam> Parameters::curves(ParameterId id, std::string key, std::string name, std::vector<CurveChannel> channels)
 {
-	detail::ParamSpec& spec = table_.add(id, std::move(key), std::move(name), ParamKind::Curves);
+	detail::ParamSpec& spec = table_.add(id, std::move(key), std::move(name), ParamKind::CurvesValue);
 	spec.channels = std::move(channels);
 	spec.defaultValue = detail::store<Curves>(Curves());
 	return {table_, spec};
@@ -197,7 +197,7 @@ ParamBuilder<CurvesParam> Parameters::curves(ParameterId id, std::string key, st
 
 ParamBuilder<ViewParam> Parameters::view(ParameterId id, std::string key, std::string name, Size size)
 {
-	detail::ParamSpec& spec = table_.add(id, std::move(key), std::move(name), ParamKind::View);
+	detail::ParamSpec& spec = table_.add(id, std::move(key), std::move(name), ParamKind::ViewRow);
 	spec.control = size;
 	return {table_, spec};
 }
