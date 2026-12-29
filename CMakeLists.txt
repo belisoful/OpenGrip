@@ -78,6 +78,8 @@ if(OPENGRIP_BUILD_TESTS)
   set(fixtures tests/ofx/Changes.cpp tests/ofx/Light.cpp tests/ofx/Operations.cpp tests/ofx/Placed.cpp)
   opengrip_add_product(Fixtures IDENTIFIER org.opengrip.fixtures EFFECTS ${fixtures}
     KERNELS "${OFXGRIP_DIR}/plugins/Spot/Spot.slang" "${OFXGRIP_DIR}/tests/fixtures/kernels/GripBlur.slang")
+  # For a look at a real host. It shows the part that a host asks for, so its parts differ from the whole.
+  opengrip_add_product(OpenGripMoments IDENTIFIER org.opengrip.live EFFECTS tests/ofx/Moments.cpp)
   opengrip_add_product(OlderFixtures IDENTIFIER org.opengrip.older EFFECTS tests/ofx/Changes.cpp)
   target_compile_definitions(ofxgrip_plugin_OlderFixtures PRIVATE OPENGRIP_TEST_OLDER)
   add_executable(test_adapter tests/ofx/adapter.cpp)

@@ -150,6 +150,8 @@ void registerPlugins(const std::string& product)
 		registration.major = stated.ids.openfxMajor;
 		// A host offers the highest minor number. The order of the numbers follows the versions.
 		registration.minor = version.major * 256 + version.minor * 16 + version.patch;
+		// All effects of the product write to the log of the last one that the host loads.
+		registration.onLoad = [](const grip::HostProfile&, grip::LogService& log) { detail::setLog([&log](const std::string& text) { log.warning(text); }); };
 		grip::registerEffect(std::move(registration), [&plugin = *plugin] { return std::make_unique<AppliedEffect>(plugin); });
 	}
 	installPoster();
