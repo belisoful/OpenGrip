@@ -11,6 +11,7 @@
 #include <compare>
 #include <concepts>
 #include <cstdint>
+#include <functional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -140,6 +141,15 @@ struct Pixel {
 	friend constexpr bool operator==(const Pixel&, const Pixel&) = default;
 };
 Pixel mix(const Pixel& from, const Pixel& to, double amount);
+
+namespace detail {
+
+/*! Writes a line for the author, once for each text. */
+void logOnce(const std::string& text);
+/*! Replaces where the lines go. Null brings back the standard error. */
+void setLog(std::function<void(const std::string&)> log);
+
+}  // namespace detail
 
 // ---- time ---------------------------------------------------------------------------------------------
 

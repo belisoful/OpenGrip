@@ -5,11 +5,58 @@
 #include <algorithm>
 #include <bit>
 #include <cmath>
+#include <iostream>
 #include <limits>
+#include <mutex>
 #include <numeric>
+#include <set>
 
 namespace opengrip {
 inline namespace v0 {
+
+namespace detail {
+
+namespace {
+
+struct Log {
+	std::mutex mutex;
+	std::function<void(const std::string&)> write;
+	std::set<std::string> seen;
+	static Log& shared()
+	{
+		static Log log;
+		return log;
+	}
+};
+
+}  // namespace
+
+void setLog(std::function<void(const std::string&)> log)
+{
+	const std::lock_guard lock(Log::shared().mutex);
+	Log::shared().write = std::move(log);
+	Log::shared().seen.clear();
+}
+
+void logOnce(const std::string& text)
+{
+	Log& log = Log::shared();
+	std::function<void(const std::string&)> write;
+	{
+		const std::lock_guard lock(log.mutex);
+		if (!log.seen.insert(text).second) {
+			return;
+		}
+		write = log.write;
+	}
+	if (write) {
+		write(text);
+	} else {
+		std::cerr << "OpenGrip: " << text << '\n';
+	}
+}
+
+}  // namespace detail
 
 namespace {
 
@@ -42,9 +89,13 @@ constexpr std::int64_t multiplyClamped(std::int64_t a, std::int64_t b)
 }
 
 /*! A scale or a rate of 0 or below is a mistake and counts as 1. */
-constexpr std::int64_t positive(std::int32_t v)
+std::int64_t positive(std::int32_t v)
 {
-	return v > 0 ? v : 1;
+	if (v <= 0) {
+		detail::logOnce("A time has a scale, or a rate has a number, of " + std::to_string(v) + ". It counts as 1.");
+		return 1;
+	}
+	return v;
 }
 
 /*! A time as whole seconds and the ticks after them, so that no product needs more than 64 bits. */
@@ -52,7 +103,7 @@ struct Parts {
 	std::int64_t seconds;
 	std::int64_t ticks;  /*!< From 0 up to the scale. */
 	std::int64_t scale;
-	explicit constexpr Parts(Time t) : seconds(floorDiv(t.value, positive(t.scale))), ticks(t.value - seconds * positive(t.scale)), scale(positive(t.scale)) {}
+	explicit Parts(Time t) : seconds(floorDiv(t.value, positive(t.scale))), ticks(t.value - seconds * positive(t.scale)), scale(positive(t.scale)) {}
 };
 
 }  // namespace

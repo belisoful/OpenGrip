@@ -5,8 +5,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <iostream>
-#include <mutex>
 #include <set>
 
 namespace opengrip {
@@ -40,17 +38,6 @@ namespace {
 /*! What Adobe stores of a name. */
 constexpr std::size_t kLongestShortName = 31;
 
-struct Log {
-	std::mutex mutex;
-	std::function<void(const std::string&)> write;
-	std::set<std::string> seen;
-	static Log& shared()
-	{
-		static Log log;
-		return log;
-	}
-};
-
 bool isKey(std::string_view key)
 {
 	const auto fits = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'; };
@@ -80,31 +67,6 @@ bool isRange(const std::pair<double, double>& range)
 }
 
 }  // namespace
-
-void setLog(std::function<void(const std::string&)> log)
-{
-	const std::lock_guard lock(Log::shared().mutex);
-	Log::shared().write = std::move(log);
-	Log::shared().seen.clear();
-}
-
-void logOnce(const std::string& text)
-{
-	Log& log = Log::shared();
-	std::function<void(const std::string&)> write;
-	{
-		const std::lock_guard lock(log.mutex);
-		if (!log.seen.insert(text).second) {
-			return;
-		}
-		write = log.write;
-	}
-	if (write) {
-		write(text);
-	} else {
-		std::cerr << "OpenGrip: " << text << '\n';
-	}
-}
 
 int ParamSpec::row(std::string_view entry) const
 {

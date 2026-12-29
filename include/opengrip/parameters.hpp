@@ -73,11 +73,6 @@ namespace detail {
     gradient, levels, and a custom value are the bytes of section 12. */
 using Stored = std::variant<std::monostate, bool, int, double, Point, Point3, RGB, RGBA, std::string, Bytes>;
 
-/*! Writes a line for the author, once for each text. */
-void logOnce(const std::string& text);
-/*! Replaces where the lines go. Null brings back the standard error. */
-void setLog(std::function<void(const std::string&)> log);
-
 struct ParamSpec {
 	ParameterId id{0};
 	std::string key;

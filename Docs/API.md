@@ -722,7 +722,8 @@ public:
 	Error copy(Input input) const;
 	/*! Draws a picture over an input, with its center at a position. */
 	Error over(Input input, const Picture& picture, Point center) const;
-	/*! `to` gives the place of each corner of the input, from the lower left, counterclockwise. */
+	/*! `to` gives the place of each corner of the input, from the lower left, counterclockwise. The corners are those of
+	    `Prepare::areaOf`, and `prepare` requests the part of the input that shows. */
 	Error place(Input input, const std::array<Point, 4>& to, double opacity = 1) const;
 	Error dissolve(Input from, Input to, double amount) const;
 };

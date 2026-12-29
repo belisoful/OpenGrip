@@ -15,11 +15,16 @@
 #include <ofxgrip/core/Overlay.hpp>
 #include <ofxgrip/core/Path.hpp>
 #include <ofxgrip/core/ViewContent.hpp>
+#include <ofxgrip/gpu/KernelCpu.hpp>
 namespace opengrip {
 inline namespace v0 {
 namespace tools = ::ofxgrip;
 }
 }
+/*! Names a kernel of the product's build, at global scope. */
+#define OPENGRIP_DECLARE_KERNEL(Name) OFXGRIP_DECLARE_KERNEL(Name)
+/*! The kernel for the constructor of `Kernel`. */
+#define OPENGRIP_KERNEL(Name) OFXGRIP_KERNEL(Name)
 #else
 #error "Define the host this build is for: OPENGRIP_HOST_OFX. The build function does it."
 #endif
@@ -48,6 +53,8 @@ using DrawColorRole = tools::OverlayColorRole;
 using DrawTextAlign = tools::OverlayTextAlign;
 /*! The point in the functions of a part and a view. It converts to and from `Point`. */
 using CanvasPoint = tools::Point2D;
+// Kernels
+using EmbeddedKernel = tools::EmbeddedKernel;
 
 }  // namespace v0
 }  // namespace opengrip
