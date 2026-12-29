@@ -215,6 +215,9 @@ One form for every host, which the existing adapters already produce:
 
 - An effect has a kernel, a CPU render, or both. The Slang contract of D-009 stays as it is, and one kernel
   source serves every host.
+- The `GripKernel` module itself differs. FxGrip's copy has `gripStraight`, `gripPremultiplied`, `gripSampleCubic`, and
+  `gripLevels`. The copies in OfxGrip and AEGrip lack them. The tile structure is 560 bytes in all three. GripTruck's plan
+  starts the one official module from FxGrip's copy. Until it exists, an OpenGrip kernel does not use these four functions.
 - The adapter runs a kernel on the frame's own device and queue, through GripTruck's engine once it exists. Until then
   it uses the host library's engine. All three read the same kernel files.
 - The GPU paths told to a host follow from the builds that exist for every kernel of the effect.
@@ -560,7 +563,7 @@ The finished ports or the host APIs settle these parts, so a later decision does
 | The immutable snapshot | D-002, built in OfxGrip and AEGrip, and the plug-in state in FxGrip |
 | Inputs named before the render | Two of the three host APIs require it |
 | Coordinates, alpha, and angle of 4.3 and 4.6 | The adapters of FxGrip and AEGrip already convert to this form |
-| The Slang kernel contract | D-009, the same kernels on every host |
+| The Slang kernel contract | D-009. The binding rules and the tile structure are the same on every host. The module's helper functions are not yet (4.7) |
 | Overlay parts | The same code draws in Motion, in Resolve, and in AEGrip's mini host |
 | The table of section 6 | Read from the finished ports |
 | The list of examples and how a port is checked | Follows from the repositories |
