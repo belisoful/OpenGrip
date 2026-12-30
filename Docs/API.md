@@ -1132,7 +1132,7 @@ time.
 
 ### OpenFX, through OfxGrip's native layer (built first)
 
-Checked against the headers of OfxGrip `e73894a`.
+Built and tested against OfxGrip `35215c3`.
 
 | OpenGrip | OfxGrip |
 | --- | --- |
