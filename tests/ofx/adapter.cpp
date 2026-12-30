@@ -396,7 +396,7 @@ void light(const std::string& path)
 	}
 }
 
-/*! Resolve gives a generator 8 bits unless the effect asks for more (Q-RESOLVE-065). */
+/*! Resolve gives a generator 8 bits unless the effect asks for more (Q-RESOLVE-065). Its button fails. */
 void generator(const std::string& path)
 {
 	Loaded loaded(path, "ramp", HostOptions::resolve21());
@@ -406,6 +406,9 @@ void generator(const std::string& path)
 	CHECK(instance->clipProps("Output")->getString(kOfxImageEffectPropPixelDepth) == kOfxBitDepthFloat);
 	const RenderResult result = render(*instance);
 	expect("a generated color past 1", difference(readPixel(result.image.view(), 40, 9), {5, 5, 5, 1}), 1e-6f);
+	// Resolve shows the text of a message, and hides that of an error behind its own (Q-RESOLVE-066).
+	static_cast<void>(instance->instanceChanged("refuse"));
+	CHECK(instance->messages().size() == 1 && instance->messages().back() == std::string(kOfxMessageMessage) + "|opengrip.error|The ramp has nothing to refuse.");
 }
 
 }  // namespace

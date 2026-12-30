@@ -1269,6 +1269,8 @@ The plan's section 4 follows this document.
 - `postChange` runs at once on the Fusion page, and with the user's next change on the Edit page.
 - On the Fusion page, the picture, the controls, and a button's name follow a drag in a window as it goes. One undo takes back the
   whole drag, and the open window shows it.
+- A generator's frame on the Edit page has 32-bit float colors. Values up to 50 come back when the clip is darkened (Q-RESOLVE-065).
+- An error that `changed` returns shows its own text in a window on the Edit page (Q-RESOLVE-066).
 - Values from the windows are the same after the project is saved and opened again, on both pages, and after a restart on the Edit
   page. An open window closes with its project, and Resolve quits with one open.
 
