@@ -1275,6 +1275,9 @@ The plan's section 4 follows this document.
   wait. This stays so. It only concerns an effect that also has a kernel, because every other effect gets its frames in memory. An
   effect that reads pixels in every host has no kernel.
 - `Prepare::dependsOn` does nothing, because an OpenFX host has no way to take such a statement.
+- The windows ran in the mini host only. Open in Resolve: a drag, one undo step for a whole drag, the windows' values in a project that
+  is saved and opened again, and quitting with an open window. OfxGrip's own windows showed that Resolve's Edit and Color pages make
+  no undo step for a write from a window, and that the Edit page draws it at the next frame change (Q-RESOLVE-047).
 - Linux has no window. The button then shows a message.
 - The editor of curves has an undo history of its own, with ⌘Z. Those of gradients and levels have none. The levels editor shows no
   histogram of the image.
