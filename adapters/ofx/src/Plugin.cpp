@@ -52,8 +52,7 @@ void Plugin::describe(grip::EffectDescriptor& effect) const
 		break;
 	}
 	effect.threadSafety = grip::ThreadSafety::FullySafe;
-	// A host picks among these by the depth of its frames. Without Half, an analysis on Resolve's Fusion page once read values
-	// rounded to 8 bits.
+	// A host picks among these by the depth of its frames. A frame of half floats then arrives as it is.
 	effect.depths = {grip::BitDepth::UInt8, grip::BitDepth::UInt16, grip::BitDepth::Half, grip::BitDepth::Float};
 	effect.frameVarying = stated.variesOverTime;
 	effect.temporalAccess = stated.readsOtherTimes;

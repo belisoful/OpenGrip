@@ -81,6 +81,20 @@ std::shared_ptr<ImageBuffer> picture(const RectI& bounds, const Color& color, do
 }
 
 /*! Color times alpha. */
+/*! The image in another depth. */
+std::shared_ptr<ImageBuffer> convertedCopy(const std::shared_ptr<ImageBuffer>& from, BitDepth depth)
+{
+	ImageDesc desc = from->desc();
+	desc.depth = depth;
+	auto image = std::make_shared<ImageBuffer>(desc);
+	for (int y = desc.bounds.y1; y < desc.bounds.y2; ++y) {
+		for (int x = desc.bounds.x1; x < desc.bounds.x2; ++x) {
+			writePixel(image->view(), x, y, readPixel(from->view(), x, y));
+		}
+	}
+	return image;
+}
+
 PixelF first(int x, int y)
 {
 	const float a = 0.25f + 0.75f * static_cast<float>(y) / kHeight;
@@ -165,6 +179,30 @@ void operations(const std::string& path)
 			CHECK(rounded.ok() && rounded.image.desc().depth == depth);
 			expect((name + " in another depth").c_str(), difference(memory, rounded), step);
 		}
+		// Half floats keep what lies below 0 and above 1.
+		const auto wide = [](int x, int y) {
+			const PixelF in = first(x, y);
+			return PixelF{in.r * 6, in.g * 3, -in.b, in.a};
+		};
+		for (const BitDepth depth : {BitDepth::Float, BitDepth::Half}) {
+			a->setInput("Source", convertedCopy(picture(all, wide), depth));
+			a->setInput("second", convertedCopy(picture(all, wide), depth));
+			const RenderResult exact = render(*a);
+			CHECK(exact.ok());
+			expect((name + " of colors outside 0 to 1").c_str(), difference(exact, render(*a, GpuApi::None, 0, BitDepth::Half)), 8e-3f);
+			float least = 0;
+			float most = 0;
+			for (int y = 0; y < kHeight; ++y) {
+				for (int x = 0; x < kWidth; ++x) {
+					const PixelF out = readPixel(exact.image.view(), x, y);
+					least = std::min({least, out.r, out.g, out.b});
+					most = std::max({most, out.r, out.g, out.b});
+				}
+			}
+			expect((name + " keeps the range, which").c_str(), least < 0 && most > 1 ? 0.0f : 1.0f, 0);
+		}
+		a->setInput("Source", picture(all, first));
+		a->setInput("second", picture(all, second));
 		// The kernels compute with the colors as they are, so their two kinds of alpha differ.
 		if (name != "spot" && name != "blur") {
 			expect((name + ", straight and premultiplied in memory,").c_str(), difference(memory, divided), 1e-4f);
