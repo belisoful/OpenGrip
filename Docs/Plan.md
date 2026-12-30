@@ -1,6 +1,6 @@
 # OpenGrip Plan
 
-Date: 2026-12-29. Status: the developer accepted section 10 on 2026-12-29. The trial of section 11 is done, and [Trial.md](Trial.md) has its results. The developer approved the first half of step 3, the API document, on the same day. The developer accepted [API.md](API.md) on 2026-12-29, and the OpenFX adapter passes the five examples in the mini host and in Resolve on the Mac. Windows with OfxGrip's editors, and with views of the effect, pass in the mini host. They have not run in Resolve yet.
+Date: 2026-12-29. Status: the developer accepted section 10 on 2026-12-29. The trial of section 11 is done, and [Trial.md](Trial.md) has its results. The developer approved the first half of step 3, the API document, on the same day. The developer accepted [API.md](API.md) on 2026-12-29, and the OpenFX adapter passes the five examples in the mini host and in Resolve on the Mac. Windows with OfxGrip's editors, and with views of the effect, pass in both too.
 
 OpenGrip is the common plug-in API of the Grip family. An author writes one effect, and it runs in Final
 Cut Pro and Motion (through FxGrip), in Resolve, Nuke, Natron, and other OpenFX hosts (through OfxGrip),

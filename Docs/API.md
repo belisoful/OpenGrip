@@ -1267,6 +1267,10 @@ The plan's section 4 follows this document.
 - On the Fusion page, the question what a clip covers never returns while a script changes a locked composition. Hooks outside a
   render there take the area of the last render, and before the first render the project's.
 - `postChange` runs at once on the Fusion page, and with the user's next change on the Edit page.
+- On the Fusion page, the picture, the controls, and a button's name follow a drag in a window as it goes. One undo takes back the
+  whole drag, and the open window shows it.
+- Values from the windows are the same after the project is saved and opened again, on both pages, and after a restart on the Edit
+  page. An open window closes with its project, and Resolve quits with one open.
 
 **Gaps of the OpenFX adapter:**
 
@@ -1275,9 +1279,11 @@ The plan's section 4 follows this document.
   wait. This stays so. It only concerns an effect that also has a kernel, because every other effect gets its frames in memory. An
   effect that reads pixels in every host has no kernel.
 - `Prepare::dependsOn` does nothing, because an OpenFX host has no way to take such a statement.
-- The windows ran in the mini host only. Open in Resolve: a drag, one undo step for a whole drag, the windows' values in a project that
-  is saved and opened again, and quitting with an open window. OfxGrip's own windows showed that Resolve's Edit and Color pages make
-  no undo step for a write from a window, and that the Edit page draws it at the next frame change (Q-RESOLVE-047).
+- On Resolve's Edit page a change from a window has no undo step, and the picture and the other controls follow at the next frame
+  change (Q-RESOLVE-047).
+- On the Edit page, Resolve keeps a removed effect for its undo, so the effect's window stays open. OpenFX does not tell the effect.
+  After an undo the window edits the restored effect.
+- On the Mac, every window opens at the middle of the host's window, so a second one covers the first. OfxGrip places them.
 - Linux has no window. The button then shows a message.
 - The editor of curves has an undo history of its own, with ⌘Z. Those of gradients and levels have none. The levels editor shows no
   histogram of the image.

@@ -78,7 +78,7 @@ void usePlatform()
 
 std::shared_ptr<Shown> window(const std::string& control)
 {
-	const auto found = windows.find("Controls (OpenGrip): " + control);
+	const auto found = windows.find(control + ": Controls (OpenGrip)");
 	return found != windows.end() ? found->second : nullptr;
 }
 

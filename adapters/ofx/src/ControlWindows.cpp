@@ -210,7 +210,8 @@ private:
 
 class ControlWindows::Window final : public grip::InstanceWindow {
 public:
-	Window(AppliedEffect& effect, const ParamSpec& spec) : view_(std::make_shared<HostedView>(effect, spec)) { title = effect.model().descriptor().name + ": " + spec.name; }
+	/*! The control's name comes first, because a narrow window cuts off the end of its title. */
+	Window(AppliedEffect& effect, const ParamSpec& spec) : view_(std::make_shared<HostedView>(effect, spec)) { title = spec.name + ": " + effect.model().descriptor().name; }
 	~Window()
 	{
 		view_->end();
