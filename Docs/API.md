@@ -1136,6 +1136,17 @@ time.
 
 Built and tested against OfxGrip `107262b`.
 
+The tests compare the frames of each device with those from memory. The largest differences on 2026-12-29, where 1 is white:
+
+| Machine | Device | Largest difference |
+| --- | --- | --- |
+| Windows 10, GeForce RTX 5070 Ti, driver 595.71 | CUDA | 0.0000022 |
+| Windows 10, GeForce RTX 5070 Ti, driver 595.71 | OpenCL | 0.0000024 |
+| macOS, Apple silicon | Metal | 0.0000030 |
+| macOS, Apple silicon | OpenCL | 0.0000022 |
+
+These are renders in OfxGrip's mini host. On Windows, OpenGrip has not run in a real host yet.
+
 | OpenGrip | OfxGrip |
 | --- | --- |
 | The one effect object | A member of the bundle. One `ImageEffect` for each instance points at it |
