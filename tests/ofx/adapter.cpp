@@ -396,6 +396,18 @@ void light(const std::string& path)
 	}
 }
 
+/*! Resolve gives a generator 8 bits unless the effect asks for more (Q-RESOLVE-065). */
+void generator(const std::string& path)
+{
+	Loaded loaded(path, "ramp", HostOptions::resolve21());
+	const std::unique_ptr<Instance> instance = loaded.instance({kWidth, kHeight, 1, 24, 0, 9}, {}, {}, kOfxImageEffectContextGenerator);
+	instance->clipProps("Output")->setString(kOfxImageEffectPropPixelDepth, kOfxBitDepthByte);
+	CHECK(instance->clipPreferences() == kOfxStatOK);
+	CHECK(instance->clipProps("Output")->getString(kOfxImageEffectPropPixelDepth) == kOfxBitDepthFloat);
+	const RenderResult result = render(*instance);
+	expect("a generated color past 1", difference(readPixel(result.image.view(), 40, 9), {5, 5, 5, 1}), 1e-6f);
+}
+
 }  // namespace
 
 int main(int argc, char** argv)
@@ -408,5 +420,6 @@ int main(int argc, char** argv)
 	askedOnlyInRenders(argv[1]);
 	changes(argv[1], argv[2]);
 	light(argv[1]);
+	generator(argv[1]);
 	return check::result("adapter");
 }

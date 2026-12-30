@@ -81,7 +81,7 @@ if(OPENGRIP_BUILD_TESTS)
   endforeach()
 
   # The adapter in OfxGrip's mini host. The older release of a fixture gives a project to open.
-  set(fixtures tests/ofx/Changes.cpp tests/ofx/Controls.cpp tests/ofx/Light.cpp tests/ofx/Operations.cpp tests/ofx/Placed.cpp)
+  set(fixtures tests/ofx/Changes.cpp tests/ofx/Controls.cpp tests/ofx/Light.cpp tests/ofx/Operations.cpp tests/ofx/Placed.cpp tests/ofx/Ramp.cpp)
   opengrip_add_product(Fixtures IDENTIFIER org.opengrip.fixtures EFFECTS ${fixtures}
     KERNELS "${OFXGRIP_DIR}/plugins/Spot/Spot.slang" "${OFXGRIP_DIR}/tests/fixtures/kernels/GripBlur.slang")
   # For a look at a real host. It shows the part that a host asks for, so its parts differ from the whole.
