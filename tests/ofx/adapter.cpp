@@ -5,15 +5,23 @@
 
 #include <ofxgrip/core/PixelF.hpp>
 #include <ofxgrip/minihost/BundleLoader.hpp>
+#include <ofxgrip/minihost/CudaDevice.hpp>
 #include <ofxgrip/minihost/MiniHost.hpp>
+#if defined(OFXGRIP_HAS_OPENCL)
+#include <ofxgrip/gpu/OpenCLBackend.hpp>
+#endif
 
+#include "ofxGPURender.h"
 #include "ofxImageEffect.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <limits>
 #include <iostream>
+#include <iterator>
 #include <thread>
+#include <vector>
 
 using namespace ofxgrip;
 using namespace ofxgrip::minihost;
@@ -23,10 +31,37 @@ namespace {
 constexpr int kWidth = 64;
 constexpr int kHeight = 48;
 
+const char* nameOf(GpuApi gpu)
+{
+	return gpu == GpuApi::Metal ? "Metal" : (gpu == GpuApi::Cuda ? "CUDA" : "OpenCL");
+}
+
+/*! What this machine can render with. */
+const std::vector<GpuApi>& devices()
+{
+	static const std::vector<GpuApi> all = [] {
+		std::vector<GpuApi> found;
+#if defined(__APPLE__)
+		found.push_back(GpuApi::Metal);
+#else
+		if (CudaDevice::systemDefault()) {
+			found.push_back(GpuApi::Cuda);
+		}
+#endif
+#if defined(OFXGRIP_HAS_OPENCL)
+		if (opencl::OpenCLContext::systemDefault()) {
+			found.push_back(GpuApi::OpenCL);
+		}
+#endif
+		return found;
+	}();
+	return all;
+}
+
 /*! A bundle with one of its effects in a host. */
 class Loaded {
 public:
-	Loaded(const std::string& path, const std::string& effect, HostOptions options = metal())
+	Loaded(const std::string& path, const std::string& effect, HostOptions options = everyDevice())
 	{
 		CHECK(bundle_.open(path).ok());
 		host = std::make_unique<MiniHost>(std::move(options));
@@ -46,13 +81,22 @@ public:
 		++check::failures;
 	}
 	~Loaded() { host->unload(); }
-	static HostOptions metal()
+	static HostOptions everyDevice()
 	{
 		HostOptions options = HostOptions::spec();
 #if defined(__APPLE__)
 		options.metalRenderSupported = true;
+#else
+		options.cudaRenderSupported = true;
 #endif
+		options.openCLRenderSupported = true;
 		return options;
+	}
+	/*! Whether the effect tells the host that it renders on a device. */
+	bool rendersOn(GpuApi gpu) const
+	{
+		const char* property = gpu == GpuApi::Metal ? kOfxImageEffectPropMetalRenderSupported : (gpu == GpuApi::Cuda ? kOfxImageEffectPropCudaRenderSupported : kOfxImageEffectPropOpenCLRenderSupported);
+		return host->descriptorProps()->getString(property, "false") == "true";
 	}
 	std::unique_ptr<Instance> instance(const Project& project = {kWidth, kHeight, 1, 24, 0, 9}, const std::string& page = {}, const std::function<void(ParamSet&)>& restore = {}, const char* context = kOfxImageEffectContextFilter)
 	{
@@ -148,6 +192,59 @@ void expect(const char* what, float difference, float allowed)
 	}
 }
 
+/*! Compares a render on a device with the one in memory. */
+void onDevice(Instance& instance, GpuApi device, const std::string& name, const RenderResult& memory)
+{
+	const RenderResult gpu = render(instance, device);
+	if (name.starts_with("pixels")) {
+		// The host has no way to give the pixels of a GPU frame.
+		CHECK(!gpu.ok());
+		CHECK(!instance.persistentMessage().empty());
+		return;
+	}
+	CHECK(gpu.ok() && gpu.gpu == device);
+	expect((name + " on " + nameOf(device)).c_str(), difference(memory, gpu), name.starts_with("place") ? 4e-3f : 1e-3f);
+}
+
+/*! An effect whose kernel has a build for every device renders on every one. */
+void everywhere(const std::string& path)
+{
+	Loaded loaded(path, "everywhere");
+	const std::unique_ptr<Instance> instance = loaded.instance();
+	const RectI all{0, 0, kWidth, kHeight};
+	instance->setInput("Source", picture(all, first));
+	instance->setInput("second", picture(all, second));
+	instance->setParam("center", {20, 30});
+	const char* names[] = {"copy", "over", "place", "dissolve", "pixels", "trail"};
+	for (int mode = 0; mode < 6; ++mode) {
+		instance->setParam("mode", {static_cast<double>(mode)});
+		const RenderResult memory = render(*instance);
+		CHECK(memory.ok());
+		for (const GpuApi device : devices()) {
+			CHECK(loaded.rendersOn(device));
+			onDevice(*instance, device, names[mode] + std::string(" of the effect for every device"), memory);
+		}
+		if (mode == 5) {
+			// Half of the stamp covers half of the ramp's middle color.
+			const PixelF middle = readPixel(memory.image.view(), 18, 30);
+			expect("the stamp over the trail", difference(middle, {0.5f + 0.5f * 0.4375f, 0.375f, 0.25f, 1}), 1e-3f);
+			expect("the disk beside the stamp", difference(readPixel(memory.image.view(), 18, 33), {0.4375f, 0.25f, 0.5f, 1}), 1e-3f);
+			// At half size the stamp keeps its pixels around the same place.
+			RenderRequest half;
+			half.renderScale = {0.5, 0.5};
+			instance->setInput("Source", picture({0, 0, kWidth / 2, kHeight / 2}, first));
+			instance->setInput("second", picture({0, 0, kWidth / 2, kHeight / 2}, second));
+			for (int device = -1; device < static_cast<int>(devices().size()); ++device) {
+				half.gpu = device < 0 ? GpuApi::None : devices()[static_cast<std::size_t>(device)];
+				const RenderResult small = instance->render(half);
+				CHECK(small.ok() && small.gpu == half.gpu);
+				expect("the stamp at half size", difference(readPixel(small.image.view(), 8, 15), {0.5f + 0.5f * 0.4375f, 0.375f, 0.25f, 1}), 1e-3f);
+				expect("the disk at half size", difference(readPixel(small.image.view(), 11, 15), {0.4375f, 0.25f, 0.5f, 1}), 1e-3f);
+			}
+		}
+	}
+}
+
 void operations(const std::string& path)
 {
 	Loaded premultiplied(path, "operations");
@@ -207,20 +304,15 @@ void operations(const std::string& path)
 		if (name != "spot" && name != "blur") {
 			expect((name + ", straight and premultiplied in memory,").c_str(), difference(memory, divided), 1e-4f);
 		}
-#if defined(__APPLE__)
-		const RenderResult gpu = render(*a, GpuApi::Metal);
-		const RenderResult dividedGpu = render(*b, GpuApi::Metal);
-		if (name == "pixels") {
-			// The host has no way to give the pixels of a GPU frame.
-			CHECK(!gpu.ok());
-			CHECK(!a->persistentMessage().empty());
-			continue;
+		for (const GpuApi device : devices()) {
+			// The kernels of these two have no build for OpenCL.
+			CHECK(premultiplied.rendersOn(device) == (device != GpuApi::OpenCL) && straight.rendersOn(device) == (device != GpuApi::OpenCL));
+			if (device == GpuApi::OpenCL) {
+				continue;
+			}
+			onDevice(*a, device, name, memory);
+			onDevice(*b, device, name + ", straight", divided);
 		}
-		CHECK(gpu.ok() && gpu.gpu == GpuApi::Metal && dividedGpu.ok() && dividedGpu.gpu == GpuApi::Metal);
-		const float allowed = name == "place" ? 4e-3f : 1e-3f;
-		expect((name + " on the GPU").c_str(), difference(memory, gpu), allowed);
-		expect((name + ", straight on the GPU,").c_str(), difference(divided, dividedGpu), allowed);
-#endif
 	}
 	// Without the second image, the own input stands in.
 	a->disconnect("second");
@@ -377,16 +469,13 @@ void light(const std::string& path)
 	};
 	for (const bool kernel : {false, true}) {
 		instance->setParam("kernel", {kernel ? 1.0 : 0.0});
-		for (const GpuApi gpu : {GpuApi::None, GpuApi::Metal}) {
-#if !defined(__APPLE__)
-			if (gpu != GpuApi::None) {
-				continue;
-			}
-#endif
-			if (gpu != GpuApi::None && !kernel) {
-				continue;
-			}
-			const std::string where = std::string(kernel ? " of a kernel" : " of pixels") + (gpu == GpuApi::None ? " in memory" : " on the GPU");
+		std::vector<GpuApi> all{GpuApi::None};
+		if (kernel) {
+			std::copy_if(devices().begin(), devices().end(), std::back_inserter(all), [&](GpuApi device) { return loaded.rendersOn(device); });
+			CHECK(all.size() == 1 + devices().size() - static_cast<std::size_t>(std::count(devices().begin(), devices().end(), GpuApi::OpenCL)));
+		}
+		for (const GpuApi gpu : all) {
+			const std::string where = std::string(kernel ? " of a kernel" : " of pixels") + (gpu == GpuApi::None ? std::string(" in memory") : std::string(" on ") + nameOf(gpu));
 			// Rec. 709 by default, as this host names no space, and linear for a host that shows linear light.
 			instance->setParam("space", {0});
 			expect(("automatic light" + where).c_str(), difference(readPixel(render(*instance, gpu).image.view(), 9, 9), halved(2.4)), 1e-3f);
@@ -418,7 +507,14 @@ int main(int argc, char** argv)
 	if (argc != 3) {
 		return 2;
 	}
+	// A machine without a GPU still passes, so the log names what was compared.
+	std::cout << "GPU renders:";
+	for (const GpuApi device : devices()) {
+		std::cout << ' ' << nameOf(device);
+	}
+	std::cout << (devices().empty() ? " none\n" : "\n");
 	operations(argv[1]);
+	everywhere(argv[1]);
 	placed(argv[1]);
 	askedOnlyInRenders(argv[1]);
 	changes(argv[1], argv[2]);

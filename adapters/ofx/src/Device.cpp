@@ -425,6 +425,34 @@ Error FrameDevice::run(const Kernel& kernel, const KernelRun& run) const
 		// Its numbers reach the kernel as they are.
 		image.colorManaged = false;
 	}
+	const auto stated = [&](grip::ParameterId id) -> const KernelValue* {
+		const auto found = std::find_if(run.values.begin(), run.values.end(), [&](const KernelValue& value) {
+			const grip::KernelBinding* binding = metadata.bindingForKey(value.key);
+			return binding != nullptr && binding->id == id;
+		});
+		return found == run.values.end() ? nullptr : &*found;
+	};
+	// The metadata can place an image: its center goes to a point, and a picture keeps its pixels, as `over` draws it.
+	const auto placed = [&](const grip::KernelPlacement& placement, const grip::KernelImage& image, bool isPicture) {
+		const grip::ImageDesc& desc = image.desc();
+		const grip::RectI& all = desc.regionOfDefinition.empty() ? desc.bounds : desc.regionOfDefinition;
+		const KernelValue* position = stated(placement.position);
+		const Point* center = position != nullptr ? std::get_if<Point>(&position->value) : nullptr;
+		double scale = 1;
+		if (placement.scale != grip::kParameterIdNone) {
+			const KernelValue* value = stated(placement.scale);
+			const double* number = value != nullptr ? std::get_if<double>(&value->value) : nullptr;
+			scale = number != nullptr ? *number : 0;
+		}
+		if (center == nullptr || !(scale > 0)) {
+			// Every pixel reads one point outside the image.
+			return grip::Transform2D{{0, 0, static_cast<double>(all.x1 - all.width()), 0, 0, static_cast<double>(all.y1 - all.height()), 0, 0, 1}};
+		}
+		const Grid own = isPicture ? grid_ : gridOf(desc, stage_, frame_.args.renderScale);
+		const double x = own.scale.x / grid_.scale.x / scale;
+		const double y = own.scale.y / grid_.scale.y / scale;
+		return grip::Transform2D{{x, 0, (all.x1 + all.x2) / 2.0 - x * grid_.column(center->x), 0, y, (all.y1 + all.y2) / 2.0 - y * grid_.row(center->y), 0, 0, 1}};
+	};
 	const auto prepare = [&](grip::KernelDispatch& dispatch) {
 		dispatch.imageBounds = pixelsOf(detail::covering(grid_, plan_.output));
 		dispatch.sources = sources;
@@ -434,6 +462,10 @@ Error FrameDevice::run(const Kernel& kernel, const KernelRun& run) const
 				dispatch.frames[static_cast<std::size_t>(place)] = image;
 			} else if (const grip::KernelBinding* binding = metadata.bindingForKey(key)) {
 				dispatch.keyedImages[binding->id] = image;
+				if (const grip::KernelPlacement* placement = metadata.placementOf(binding->id); placement != nullptr && image.connected) {
+					const bool isPicture = std::any_of(run.pictures.begin(), run.pictures.end(), [&](const auto& one) { return one.first == key; });
+					dispatch.placements[binding->id] = placed(*placement, image, isPicture);
+				}
 			}
 		}
 	};

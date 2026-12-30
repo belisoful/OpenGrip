@@ -794,6 +794,8 @@ struct KernelRun {
 - A kernel reads and writes the color that `EffectDescriptor::alpha` states.
 - A picture holds color times alpha, as every `Pixel` does. A kernel gets it as `EffectDescriptor::alpha` states, so a table of
   numbers keeps its alpha at 1.
+- An image that the metadata lists under `placements` has its center at the placement's point, times its scale. A picture keeps its
+  pixels there, as `over` draws it. The output's size stays what `prepare` states, also with `drawAreas`.
 - A wrong or missing key is a mistake in the code. The null host runs each kernel's keys once and reports it.
 
 ### Linear light
