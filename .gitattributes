@@ -1,0 +1,2 @@
+# The shell scripts and the lists they read need these line endings on Windows too.
+* text=auto eol=lf

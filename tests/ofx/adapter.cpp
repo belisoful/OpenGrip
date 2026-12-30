@@ -20,6 +20,7 @@
 #include <limits>
 #include <iostream>
 #include <iterator>
+#include <map>
 #include <thread>
 #include <vector>
 
@@ -192,6 +193,9 @@ void expect(const char* what, float difference, float allowed)
 	}
 }
 
+/*! The largest difference from memory on each device. */
+std::map<GpuApi, float> largest;
+
 /*! Compares a render on a device with the one in memory. */
 void onDevice(Instance& instance, GpuApi device, const std::string& name, const RenderResult& memory)
 {
@@ -203,7 +207,9 @@ void onDevice(Instance& instance, GpuApi device, const std::string& name, const 
 		return;
 	}
 	CHECK(gpu.ok() && gpu.gpu == device);
-	expect((name + " on " + nameOf(device)).c_str(), difference(memory, gpu), name.starts_with("place") ? 4e-3f : 1e-3f);
+	const float most = difference(memory, gpu);
+	largest[device] = std::max(largest[device], most);
+	expect((name + " on " + nameOf(device)).c_str(), most, name.starts_with("place") ? 4e-3f : 1e-3f);
 }
 
 /*! An effect whose kernel has a build for every device renders on every one. */
@@ -515,6 +521,9 @@ int main(int argc, char** argv)
 	std::cout << (devices().empty() ? " none\n" : "\n");
 	operations(argv[1]);
 	everywhere(argv[1]);
+	for (const auto& [device, most] : largest) {
+		std::cout << "Largest difference from memory on " << nameOf(device) << ": " << most << '\n';
+	}
 	placed(argv[1]);
 	askedOnlyInRenders(argv[1]);
 	changes(argv[1], argv[2]);
