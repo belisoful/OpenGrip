@@ -14,7 +14,7 @@ Nothing here ships.
 | `app` | The parts of an FxPlug app that CMake builds |
 
 It needs a Mac with Xcode, CMake, Ninja, the FxPlug SDK, the After Effects SDK in `AEGrip/local`, and checkouts of the
-repositories in `pins.txt` next to this one. OfxGrip-Examples is private, and only the frames of the originals need it.
+repositories in `pins.txt` next to this one. Only the frames of the originals need OfxGrip-Examples.
 
 ```bash
 Trial/setup.sh          # copies the pinned commits into build/libraries

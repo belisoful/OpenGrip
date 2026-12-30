@@ -546,11 +546,10 @@ shows that with one example bundle on FxPlug and OpenFX. Adobe gets two bundles.
 Limits taken from the existing tests: the rounding step at 8 and 16 bits, 0.0002 for float frames on a GPU, and 0.001 at
 the edges of text. A gap that a port shows goes to the owner of the library that has it.
 
-### 9.8 The private repository
+### 9.8 The sources of the ports
 
-`OfxGrip-Examples` is private. Its 23 own effects are already public as ports in FxGrip-Examples and AEGrip-Examples. Its
-adapter forms of Apple's 13 effects are not public in that version. AEGrip-Examples has a public version of them, and
-OpenGrip-Examples can start from that one. Decision 6 covers the publication.
+`FxGrip-Examples`, `OfxGrip-Examples` and `AEGrip-Examples` are public. Decision 6 covers the publication of
+OpenGrip-Examples.
 
 ## 10. Decisions for the developer
 
