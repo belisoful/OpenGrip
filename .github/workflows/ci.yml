@@ -1,0 +1,114 @@
+name: CI
+
+# Builds OpenGrip with its OpenFX adapter against the OfxGrip commit of libraries.txt and runs every test.
+# On Linux the OpenCL kernels run on pocl. The Windows machine has no graphics card, so its frames render in memory.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['Docs/**', 'Trial/**']
+  pull_request:
+    paths-ignore: ['Docs/**', 'Trial/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: OpenGrip
+
+jobs:
+  macos:
+    name: macOS (${{ matrix.name }})
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: release
+            options: ''
+          - name: asan-ubsan
+            options: '"-DOFXGRIP_SANITIZER=address;undefined" "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=undefined"'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OpenGrip
+      - name: Check out OfxGrip with its history
+        uses: actions/checkout@v7
+        with:
+          repository: belisoful/OfxGrip
+          path: OfxGrip
+          fetch-depth: 0
+      - name: Copy the pinned library
+        run: tools/get-libraries.sh
+      - name: Install Ninja
+        run: brew install ninja
+      - name: Configure
+        run: cmake -G Ninja -S . -B build/OFX -DCMAKE_BUILD_TYPE=Release ${{ matrix.options }}
+      - name: Build
+        run: cmake --build build/OFX
+      - name: Test
+        run: ctest --test-dir build/OFX --verbose --timeout 600
+
+  linux:
+    name: Linux x86_64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OpenGrip
+      - name: Check out OfxGrip with its history
+        uses: actions/checkout@v7
+        with:
+          repository: belisoful/OfxGrip
+          path: OfxGrip
+          fetch-depth: 0
+      - name: Copy the pinned library
+        run: tools/get-libraries.sh
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build ocl-icd-opencl-dev pocl-opencl-icd libgl1
+      - name: Configure
+        run: cmake -G Ninja -S . -B build/OFX -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build/OFX
+      - name: Test
+        run: ctest --test-dir build/OFX --verbose --timeout 600
+
+  windows:
+    name: Windows x64
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OpenGrip
+      - name: Check out OfxGrip with its history
+        uses: actions/checkout@v7
+        with:
+          repository: belisoful/OfxGrip
+          path: OfxGrip
+          fetch-depth: 0
+      - name: Copy the pinned library
+        shell: bash
+        run: tools/get-libraries.sh
+      - name: Visual Studio developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Install Ninja
+        run: choco install ninja -y
+      - name: Configure
+        run: cmake -G Ninja -S . -B build/OFX -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build/OFX
+      - name: Test
+        run: ctest --test-dir build/OFX --verbose --timeout 600
